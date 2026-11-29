@@ -1,0 +1,170 @@
+<?xml version="1.0" ?>
+<!--
+  Aircraft Model for Gazebo 11 (SDF 1.6 compatible)
+  Sensor Suite:
+  1. 3D GPU LiDAR (type: gpu_ray, 250m range, 32 vertical layers)
+  2. High-Definition RGB Camera (type: camera, 1080p, glideslope pitch)
+  3. RTX X-Band Radar (type: ray, Table 3 specs: 9 GHz, 1852m range, +/-60 deg Azimuth)
+-->
+<sdf version="1.6">
+  <model name="sensor_aircraft">
+    <pose>0 0 150 0 0.0523 0</pose> <!-- Glideslope pitch angle: ~3 deg (0.0523 rad) -->
+    <static>false</static>
+
+    <!-- Aircraft Fuselage Base Link -->
+    <link name="base_link">
+      <inertial>
+        <mass>1200.0</mass>
+        <inertia>
+          <ixx>1200.0</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>1800.0</iyy>
+          <iyz>0.0</iyz>
+          <izz>2400.0</izz>
+        </inertia>
+      </inertial>
+
+      <!-- Fuselage Visual -->
+      <visual name="fuselage_vis">
+        <pose>0 0 0 0 1.5708 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.9</radius>
+            <length>8.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.85 0.85 0.88 1</ambient>
+          <diffuse>0.90 0.90 0.92 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Nose Cone Visual (Sensor Pod Location) -->
+      <visual name="nose_cone_vis">
+        <pose>4.75 0 0 0 1.5708 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.85</radius>
+            <length>1.8</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.15 0.15 0.15 1</ambient>
+          <diffuse>0.20 0.20 0.20 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="fuselage_col">
+        <geometry>
+          <box>
+            <size>10.0 2.0 2.0</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- ======================================================= -->
+      <!-- 1. 3D GPU LIDAR SENSOR (Forward Runway Scanning, 250m)  -->
+      <!-- ======================================================= -->
+      <sensor name="aircraft_lidar" type="gpu_ray">
+        <pose>4.8 0 -0.2 0 0.0523 0</pose>
+        <always_on>true</always_on>
+        <update_rate>15</update_rate>
+        <visualize>true</visualize>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>1024</samples>
+              <resolution>1</resolution>
+              <min_angle>-1.0472</min_angle> <!-- 120 deg horizontal FOV -->
+              <max_angle>1.0472</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>32</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.4363</min_angle> <!-- -25 deg to +10 deg -->
+              <max_angle>0.1745</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.8</min>
+            <max>250.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.02</stddev> <!-- 2 cm standard deviation -->
+          </noise>
+        </ray>
+      </sensor>
+
+      <!-- ======================================================= -->
+      <!-- 2. HIGH DEFINITION RGB CAMERA (1080p Runway Vision)     -->
+      <!-- ======================================================= -->
+      <sensor name="aircraft_camera" type="camera">
+        <pose>5.0 0 0.1 0 0.0523 0</pose>
+        <always_on>true</always_on>
+        <update_rate>30</update_rate>
+        <visualize>false</visualize>
+        <camera>
+          <horizontal_fov>1.2217</horizontal_fov> <!-- 70 deg HFOV -->
+          <image>
+            <width>1920</width>
+            <height>1080</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.2</near>
+            <far>4000.0</far> <!-- 4 km visual far plane -->
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.004</stddev>
+          </noise>
+        </camera>
+      </sensor>
+
+      <!-- ======================================================= -->
+      <!-- 3. RTX X-BAND PULSE RADAR SENSOR                        -->
+      <!-- Mode 1: Near Range / Wide Angle (Table 3 Spec)          -->
+      <!-- Freq: 9 GHz, Wavelength: 0.033m, FOV: +/-60 deg H,     -->
+      <!-- +/-15 deg V, Max Range: 1 Nm (1852m), Res: 5.0m         -->
+      <!-- ======================================================= -->
+      <sensor name="aircraft_radar_near" type="ray">
+        <pose>5.1 0 0.0 0 0.0523 0</pose>
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <visualize>false</visualize>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>240</samples>
+              <resolution>1</resolution>
+              <min_angle>-1.0472</min_angle> <!-- -60 deg -->
+              <max_angle>1.0472</max_angle>  <!-- +60 deg -->
+            </horizontal>
+            <vertical>
+              <samples>30</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.2618</min_angle> <!-- -15 deg -->
+              <max_angle>0.2618</max_angle>  <!-- +15 deg -->
+            </vertical>
+          </scan>
+          <range>
+            <min>5.0</min>
+            <max>1852.0</max> <!-- 1 Nm as per Table 3 -->
+            <resolution>5.0</resolution> <!-- 5.0m range resolution -->
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.4</stddev> <!-- 0.4 m range accuracy -->
+          </noise>
+        </ray>
+      </sensor>
+
+    </link>
+  </model>
+</sdf>

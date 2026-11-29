@@ -1,0 +1,14 @@
+\section{Raw Sensor Data: Radar IQ Samples and LiDAR Waveforms}
+
+The main dataset is generated at detection level. For selected frames (100, 300, 450 and 650), raw sensor-level data was also produced so that the detection model can be checked against signal processing.
+
+\textbf{Radar IQ.} The near-mode FMCW radar was simulated with the MATLAB Phased Array System Toolbox (\texttt{phased.FMCWWaveform}, \texttt{FreeSpace}, \texttt{RadarTarget}, \texttt{ReceiverPreamp}). Each frame gives a complex IQ cube of $5000$ fast-time samples $\times$ $1600$ sweeps ($f_s = 100$\,MHz, $B = 50$\,MHz, $T_{cpi} = 80$\,ms), i.e.\ the dechirped beat signal at the receiver ADC. A 2-D FFT of the cube gives the range-Doppler map, and a 2-D CA-CFAR detector ($P_{fa}=10^{-8}$) gives the detections. In these frames the IQ chain detected all 7 strong targets that the dataset reports, with range-rate errors below 0.1\,m/s. The IQ contains only the listed targets: ground clutter, multipath and airport scenery are not simulated at signal level.
+
+\textbf{LiDAR waveforms.} A time-of-flight LiDAR has no IQ samples: it detects optical power, not a coherent signal. Its raw data is the photodetector output digitised after each laser shot. For every ray (32 rings $\times$ 1024 columns), a 12-bit, 500\,MS/s waveform covering 0--250\,m was produced, with a 5\,ns Gaussian echo at $t = 2R/c$. Echo amplitudes fall off as $1/R^2$, consistent with the point-cloud link budget. Re-detecting the echoes recovers the dataset points with a median range error of 1--2\,cm.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{iq_and_waveform_examples.png}
+  \caption{Frame 450. Left: I and Q samples of one radar sweep (noise-like before processing). Centre: range-Doppler map from the FFT of the $5000\times1600$ IQ cube; targets appear 30--60\,dB above the noise. Right: raw LiDAR waveform of one ray, with the echo pulse at the target range.}
+  \label{fig:iq_waveform}
+\end{figure}

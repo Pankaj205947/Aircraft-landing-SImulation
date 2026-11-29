@@ -1,0 +1,102 @@
+
+R1  Link budget (boresight, clear air, free space; Swerling-1 Pd at Pfa 1e-8)
+    near R=  1.00 km  RCS    +0 dBsm  SNR   24.92 dB  Pd 0.943
+    near R=  1.00 km  RCS   +10 dBsm  SNR   34.92 dB  Pd 0.994
+    near R=  1.00 km  RCS   +20 dBsm  SNR   44.92 dB  Pd 0.999
+    near R=  5.00 km  RCS    +0 dBsm  SNR   -3.13 dB  Pd 0.000   (outside this mode coverage)
+    near R=  5.00 km  RCS   +10 dBsm  SNR    6.87 dB  Pd 0.043   (outside this mode coverage)
+    near R=  5.00 km  RCS   +20 dBsm  SNR   16.87 dB  Pd 0.690   (outside this mode coverage)
+    near R= 10.00 km  RCS    +0 dBsm  SNR  -15.29 dB  Pd 0.000   (outside this mode coverage)
+    near R= 10.00 km  RCS   +10 dBsm  SNR   -5.29 dB  Pd 0.000   (outside this mode coverage)
+    near R= 10.00 km  RCS   +20 dBsm  SNR    4.71 dB  Pd 0.010   (outside this mode coverage)
+    near R= 37.04 km  RCS    +0 dBsm  SNR  -38.69 dB  Pd 0.000   (outside this mode coverage)
+    near R= 37.04 km  RCS   +10 dBsm  SNR  -28.69 dB  Pd 0.000   (outside this mode coverage)
+    near R= 37.04 km  RCS   +20 dBsm  SNR  -18.69 dB  Pd 0.000   (outside this mode coverage)
+     far R=  1.00 km  RCS    +0 dBsm  SNR   67.81 dB  Pd 1.000
+     far R=  1.00 km  RCS   +10 dBsm  SNR   77.81 dB  Pd 1.000
+     far R=  1.00 km  RCS   +20 dBsm  SNR   87.81 dB  Pd 1.000
+     far R=  5.00 km  RCS    +0 dBsm  SNR   39.76 dB  Pd 0.998
+     far R=  5.00 km  RCS   +10 dBsm  SNR   49.76 dB  Pd 1.000
+     far R=  5.00 km  RCS   +20 dBsm  SNR   59.76 dB  Pd 1.000
+     far R= 10.00 km  RCS    +0 dBsm  SNR   27.60 dB  Pd 0.969
+     far R= 10.00 km  RCS   +10 dBsm  SNR   37.60 dB  Pd 0.997
+     far R= 10.00 km  RCS   +20 dBsm  SNR   47.60 dB  Pd 1.000
+     far R= 37.04 km  RCS    +0 dBsm  SNR    4.20 dB  Pd 0.006
+     far R= 37.04 km  RCS   +10 dBsm  SNR   14.20 dB  Pd 0.509
+     far R= 37.04 km  RCS   +20 dBsm  SNR   24.20 dB  Pd 0.933
+
+R2  Range law: SNR(R1) - SNR(R2) vs 40 log10(R2/R1)
+  [PASS] R2 40logR law (near): free-space drop equals 40log10(R2/R1) to 1e-6 dB; clear-air adds exactly 2 x 0.012 dB/km
+  [PASS] R2 40logR law (far): free-space drop equals 40log10(R2/R1) to 1e-6 dB; clear-air adds exactly 2 x 0.012 dB/km
+      1.00 ->   5.00 km: 40logR  27.96 dB | model  27.96 (free)  28.05 (clear air)  29.46 (10 mm/h rain)
+      5.00 ->  10.00 km: 40logR  12.04 dB | model  12.04 (free)  12.16 (clear air)  13.91 (10 mm/h rain)
+     10.00 ->  37.04 km: 40logR  22.75 dB | model  22.75 (free)  23.40 (clear air)  32.86 (10 mm/h rain)
+
+R3  Detection boundary (boresight, clear air): range where Pd = 0.5 / 0.9
+    near RCS   -10 dBsm: Pd50     1.05 km, Pd90     0.65 km  (instrumented range 1.85 km)
+    near RCS    -5 dBsm: Pd50     1.40 km, Pd90     0.87 km  (instrumented range 1.85 km)
+    near RCS    +0 dBsm: Pd50     1.86 km, Pd90     1.16 km  (instrumented range 1.85 km)
+    near RCS   +10 dBsm: Pd50     3.31 km, Pd90     2.05 km  (instrumented range 1.85 km)
+    near RCS   +20 dBsm: Pd50     5.86 km, Pd90     3.64 km  (instrumented range 1.85 km)
+    near RCS   +30 dBsm: Pd50    10.36 km, Pd90     6.45 km  (instrumented range 1.85 km)
+     far RCS   -10 dBsm: Pd50    12.21 km, Pd90     7.61 km  (instrumented range 37.04 km)
+     far RCS    -5 dBsm: Pd50    16.19 km, Pd90    10.11 km  (instrumented range 37.04 km)
+     far RCS    +0 dBsm: Pd50    21.44 km, Pd90    13.42 km  (instrumented range 37.04 km)
+     far RCS   +10 dBsm: Pd50    37.29 km, Pd90    23.54 km  (instrumented range 37.04 km)
+     far RCS   +20 dBsm: Pd50    63.92 km, Pd90    40.87 km  (instrumented range 37.04 km)
+     far RCS   +30 dBsm: Pd50   107.09 km, Pd90    69.83 km  (instrumented range 37.04 km)
+
+R3b Monte-Carlo radar_scan() vs theory (2000 trials per point, 99 % interval)
+     far RCS   +0 R   10.72 km: theory 0.959  sim 0.952  [0.938, 0.963] ok
+     far RCS   +0 R   17.15 km: theory 0.753  sim 0.747  [0.721, 0.771] ok
+     far RCS   +0 R   21.44 km: theory 0.500  sim 0.474  [0.446, 0.503] ok
+     far RCS   +0 R   26.79 km: theory 0.192  sim 0.192  [0.170, 0.215] ok
+     far RCS   +0 R   34.30 km: theory 0.019  sim 0.022  [0.015, 0.032] ok
+     far RCS  +10 R   18.65 km: theory 0.960  sim 0.958  [0.944, 0.968] ok
+     far RCS  +10 R   29.83 km: theory 0.757  sim 0.754  [0.728, 0.778] ok
+    near RCS  -10 R    0.52 km: theory 0.956  sim 0.957  [0.943, 0.967] ok
+    near RCS  -10 R    0.84 km: theory 0.748  sim 0.759  [0.734, 0.783] ok
+    near RCS  -10 R    1.05 km: theory 0.500  sim 0.493  [0.464, 0.522] ok
+    near RCS  -10 R    1.31 km: theory 0.200  sim 0.203  [0.181, 0.227] ok
+    near RCS  -10 R    1.68 km: theory 0.023  sim 0.024  [0.017, 0.035] ok
+    near RCS   +0 R    0.93 km: theory 0.956  sim 0.956  [0.943, 0.966] ok
+    near RCS   +0 R    1.49 km: theory 0.748  sim 0.762  [0.737, 0.786] ok
+  [PASS] R3 simulated Pd matches Swerling-1 theory: 14/14 points inside the 99 % interval
+
+R4  Velocity sign and Doppler aliasing (60 frames each, high SNR)
+    near closing: stationary target ahead, aircraft 72 m/s true   -72.0  reported  -72.00  (expected -72.00)
+    near receding: target outrunning the aircraft         true   +28.0  reported  +28.00  (expected +28.00)
+    near head-on: target moving towards the aircraft      true   -84.0  reported  -84.00  (expected -84.00)
+    near same speed: zero range rate                      true    +0.0  reported   -0.00  (expected  +0.00)
+     far closing: stationary target ahead, aircraft 72 m/s true   -72.0  reported   -5.37  (expected  -5.38, ALIASED)
+     far receding: target outrunning the aircraft         true   +28.0  reported  +28.01  (expected +28.00)
+     far head-on: target moving towards the aircraft      true   -84.0  reported  -17.38  (expected -17.38, ALIASED)
+     far same speed: zero range rate                      true    +0.0  reported   +0.01  (expected  +0.00)
+  [PASS] R4 range-rate sign (negative = closing) and aliasing: 8/8 cases within 3 velocity bins
+
+T1  Trajectory: nominal replay + randomised scenarios (full landing, max-frames 0)
+    nominal: touchdown x 405.6 m, height 0.0 m, sink 0.63 m/s, pitch 4.99 deg up, stop x 1900.0 m, 889 frames to stop
+    random x20  touchdown_impact_dv_mps        min    0.600  max    0.760
+    random x20  touchdown_x_m                  min  400.600  max  407.200
+    random x20  touchdown_y_m                  min   -2.700  max    1.830
+    random x20  touchdown_sink_mps             min    0.600  max    0.760
+    random x20  touchdown_crab_deg             min   -0.520  max    0.620
+    random x20  max_pos_vel_residual_m         min    0.004  max    0.028
+    random x20  max_vert_accel_flare_g         min    0.071  max    0.179
+    random x20  max_lat_accel_g                min    0.008  max    0.062
+    random x20  max_decel_rollout_g            min    0.186  max    0.360
+    random x20  stop_x_m                       min 1900.000  max 1900.000
+    random x20  stop_y_m                       min   -0.090  max    0.040
+    random x20  frames_to_stop                 min  780.000  max 1084.000
+  [PASS] T1 touchdown on the wheels: height at first rollout frame within 5 cm of wheel height in all runs
+  [PASS] T1 touchdown point: first on-ground frame 400-408 m past the threshold, i.e. contact at 400 m within one frame of travel (aiming point 400-445 m)
+  [PASS] T1 touchdown sink rate: 0.6-0.76 m/s (target 0.6; airline firm landing < 1.8)
+  [PASS] T1 de-crab before touchdown: max residual crab 0.62 deg
+  [PASS] T1 position-velocity consistency: max |dpos - v dt| 0.028 m per frame
+  [PASS] T1 smooth flare (no velocity jumps): max vertical acceleration while airborne in the flare 0.179 g; touchdown arrests 0.76 m/s sink in one frame (wheel contact)
+  [PASS] T1 never below the runway: z >= wheel height always
+  [PASS] T1 rollout to a full stop: stops at x 1900.0-1900.0 m (runway end 3200 m), max decel 0.36 g
+  [PASS] T1 back on the centreline: max lateral offset at stop 0.09 m
+  [PASS] T1 550-frame cap would truncate: 21/21 landings need more than 550 frames to stop (780-1084); default is now 0 = full landing
+
+14/14 checks passed. Report: /home/anuradha/Desktop/matlab/aircraft_simulation/validation/validation_report.json

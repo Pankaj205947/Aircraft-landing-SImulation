@@ -1,0 +1,17 @@
+#!/bin/bash
+# Wrapper script to launch the Multi-Modal Dataset Viewer
+# Automatically chooses MATLAB GUI or instant Python GUI based on user preference
+
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+if command -v matlab &> /dev/null; then
+    echo "=================================================================="
+    echo "  LAUNCHING MULTI-MODAL DATASET VIEWER IN MATLAB...              "
+    echo "=================================================================="
+    matlab -r "cd '$DIR'; view_collected_dataset"
+else
+    echo "=================================================================="
+    echo "  LAUNCHING FAST MULTI-MODAL DATASET VIEWER (PYTHON GUI)...      "
+    echo "=================================================================="
+    python3 "$DIR/view_dataset.py"
+fi

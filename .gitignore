@@ -1,0 +1,39 @@
+# Generated data (multi-GB): regenerate with scripts/generate_sensor_dataset.py
+dataset/
+dataset_old/
+*.mp4
+
+# Build output (rebuild the plugin with cmake)
+plugins/build/
+
+# Python / MATLAB / LaTeX by-products
+__pycache__/
+*.pyc
+*.asv
+*.m~
+*~
+docs/*.aux
+docs/*.log
+docs/*.nav
+docs/*.out
+docs/*.snm
+docs/*.toc
+
+# Local backups and stale snapshots
+*.pre_*
+*.v1_backup
+*.v2_backup
+*_v1_backup.py
+scripts/generate_sensor1.py
+scripts/test_pro_runway.py
+scripts/test_chase_view.py
+scripts/render_realistic_camera.py
+scripts/regenerate_camera_frames.py
+matlab/view_dataset.py
+
+# Assistant notes
+CLAUDE.md
+.claude/
+
+scripts/prabhat/
+.~lock.*

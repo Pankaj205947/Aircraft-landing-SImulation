@@ -1,0 +1,79 @@
+
+=== Signal-level FMCW simulation of the NEAR radar (Phased Array System Toolbox 2020a) ===
+fc 9.0 GHz, B 50 MHz, sweep 50 us x 1600 = CPI 80 ms, P_avg 0.030 W, Gt 8.6 dBi, Gr 32.1 dBi, NF 5 dB, L 6 dB
+range res 3.00 m, velocity res 0.208 m/s, Pfa 1e-08, frames: [480 700]
+*** STATIC diagnostic: all velocities set to zero ***
+
+Frame 480: aircraft x 319.3 m, z 4.57 m, 0.0 m/s, Flare, 3 targets in the near-radar FOV
+  IQ simulation 6.2 s, 1600 sweeps x 2500 samples, 3 CFAR detections (Pfa 1e-08)
+
+Frame 700: aircraft x 1596.9 m, z 3.03 m, 0.0 m/s, Rollout, 1 targets in the near-radar FOV
+  IQ simulation 0.6 s, 1600 sweeps x 2500 samples, 0 CFAR detections (Pfa 1e-08)
+
+Per-target comparison (SNR: radar equation vs measured in the IQ simulation, non-fluctuating mean RCS)
+frame  id target                        R_m       vr    RCS   SNR_eq   SNR_IQ    diff    dR_m     dvr  CFAR on IQ map             Python dataset detection
+  480   1 Cooperative Vehicle         754.0    -0.00   10.0     39.7     34.8   -4.90   +2.03   +0.00  yes (+1.4 m, +0.00 m/s)    R 754.1 m, vr -76.65, SINR 44.3 dB
+  480   5 PAPI Lights                  63.3    +0.00   10.0     78.7     77.8   -0.96   -0.47   -0.00  yes (-0.3 m, +0.00 m/s)    R 59.5 m, vr -55.17, SINR 41.2 dB
+  480   6 ATC Control Tower          1581.3    +0.00   45.0     61.5     56.1   -5.40   -1.55   -0.00  yes (-1.4 m, +0.00 m/s)    R 1579.4 m, vr -66.41, SINR 56.7 dB
+  700   2 Runway FOD Debris           712.2    +0.00  -12.1     18.6     13.2   -5.47   +1.80   +0.02  no                         not detected
+
+Summary over 4 targets with SNR > 15 dB:
+  SNR difference IQ - radar equation: mean -4.18 dB, range -5.47 to -0.96 dB
+  peak position error: range max 2.03 m (res 3.00 m), range rate max 0.021 m/s (res 0.208 m/s)
+  CFAR detected 3 of 4; Python dataset detected 3 of 4 in these frames
+Notes: the IQ peak is evaluated off-grid (no FFT scalloping) and includes range migration of the
+moving aircraft during the CPI and the FMCW beat-overlap loss, which the Python energy form ignores.
+Python SINR includes Swerling fluctuation, clutter and multipath, so it scatters around SNR_eq.
+
+=== Signal-level FMCW simulation of the NEAR radar (Phased Array System Toolbox 2020a) ===
+fc 9.0 GHz, B 50 MHz, sweep 50 us x 1600 = CPI 80 ms, P_avg 0.030 W, Gt 8.6 dBi, Gr 32.1 dBi, NF 5 dB, L 6 dB
+range res 3.00 m, velocity res 0.208 m/s, Pfa 1e-08, frames: [480 700]
+*** STATIC diagnostic: all velocities set to zero ***
+
+Frame 480: aircraft x 319.3 m, z 4.57 m, 0.0 m/s, Flare, 3 targets in the near-radar FOV
+  IQ simulation 6.5 s, 1600 sweeps x 5000 samples, 17 CFAR detections (Pfa 1e-08)
+
+Frame 700: aircraft x 1596.9 m, z 3.03 m, 0.0 m/s, Rollout, 1 targets in the near-radar FOV
+  IQ simulation 0.8 s, 1600 sweeps x 5000 samples, 1 CFAR detections (Pfa 1e-08)
+
+Per-target comparison (SNR: radar equation vs measured in the IQ simulation, non-fluctuating mean RCS)
+frame  id target                        R_m       vr    RCS   SNR_eq   SNR_IQ    diff    dR_m     dvr  CFAR on IQ map             Python dataset detection
+  480   1 Cooperative Vehicle         754.0    -0.00   10.0     39.7     38.8   -0.91   -0.07   +0.00  yes (+1.4 m, +0.00 m/s)    R 754.1 m, vr -76.65, SINR 44.3 dB
+  480   5 PAPI Lights                  63.3    +0.00   10.0     78.7     78.1   -0.65   -0.02   -0.00  yes (-0.3 m, +0.00 m/s)    R 59.5 m, vr -55.17, SINR 41.2 dB
+  480   6 ATC Control Tower          1581.3    +0.00   45.0     61.5     59.3   -2.22   -0.05   -0.00  yes (-1.4 m, +0.00 m/s)    R 1579.4 m, vr -66.41, SINR 56.7 dB
+  700   2 Runway FOD Debris           712.2    +0.00  -12.1     18.6     16.9   -1.79   -0.15   +0.02  yes (-1.6 m, +0.00 m/s)    not detected
+
+Summary over 4 targets with SNR > 15 dB:
+  SNR difference IQ - radar equation: mean -1.39 dB, range -2.22 to -0.65 dB
+  peak position error: range max 0.15 m (res 3.00 m), range rate max 0.021 m/s (res 0.208 m/s)
+  CFAR detected 4 of 4; Python dataset detected 3 of 4 in these frames
+Notes: the IQ peak is evaluated off-grid (no FFT scalloping) and includes range migration of the
+moving aircraft during the CPI and the FMCW beat-overlap loss, which the Python energy form ignores.
+Python SINR includes Swerling fluctuation, clutter and multipath, so it scatters around SNR_eq.
+
+=== Signal-level FMCW simulation of the NEAR radar (Phased Array System Toolbox 2020a) ===
+fc 9.0 GHz, B 50 MHz, sweep 50 us x 1600 = CPI 80 ms, P_avg 0.030 W, Gt 8.6 dBi, Gr 32.1 dBi, NF 5 dB, L 6 dB
+range res 3.00 m, velocity res 0.208 m/s, Pfa 1e-08, frames: [480 700]
+*** STATIC diagnostic: all velocities set to zero ***
+
+Frame 480: aircraft x 319.3 m, z 4.57 m, 0.0 m/s, Flare, 3 targets in the near-radar FOV
+  IQ simulation 6.4 s, 1600 sweeps x 5000 samples, 17 CFAR detections (Pfa 1e-08)
+
+Frame 700: aircraft x 1596.9 m, z 3.03 m, 0.0 m/s, Rollout, 1 targets in the near-radar FOV
+  IQ simulation 0.7 s, 1600 sweeps x 5000 samples, 1 CFAR detections (Pfa 1e-08)
+
+Per-target comparison. SNR_eq = radareqsnr (energy form, = Python mean SNR); FMCW = sweep-overlap
+loss 20log10(1-2R/(cT)); diff = SNR_IQ - SNR_eq - FMCW (what is left: range migration, Doppler spread).
+frame  id target                        R_m       vr    RCS   SNR_eq   FMCW   SNR_IQ    diff    dR_m     dvr  CFAR on IQ map             Python dataset detection
+  480   1 Cooperative Vehicle         754.0    -0.00   10.0     39.7  -0.92     38.8   +0.01   -0.07   +0.00  yes (+1.4 m, +0.00 m/s)    R 754.1 m, vr -76.65, SINR 44.3 dB
+  480   5 PAPI Lights                  63.3    +0.00   10.0     78.7  -0.07     78.1   -0.57   -0.02   -0.00  yes (-0.3 m, +0.00 m/s)    R 59.5 m, vr -55.17, SINR 41.2 dB
+  480   6 ATC Control Tower          1581.3    +0.00   45.0     61.5  -2.06     59.3   -0.17   -0.05   -0.00  yes (-1.4 m, +0.00 m/s)    R 1579.4 m, vr -66.41, SINR 56.7 dB
+  700   2 Runway FOD Debris           712.2    +0.00  -12.1     18.6  -0.87     16.9   -0.92   -0.15   +0.02  yes (-1.6 m, +0.00 m/s)    not detected
+
+Summary over 4 targets with SNR > 15 dB:
+  SNR difference IQ - (radar equation + FMCW overlap): mean -0.41 dB, range -0.92 to +0.01 dB
+  peak position error: range max 0.15 m (res 3.00 m), range rate max 0.021 m/s (res 0.208 m/s)
+  CFAR detected 4 of 4; Python dataset detected 3 of 4 in these frames
+Notes: the IQ peak is evaluated off-grid (no FFT scalloping) and includes range migration of the
+moving aircraft during the CPI and the FMCW beat-overlap loss, which the Python energy form ignores.
+Python SINR includes Swerling fluctuation, clutter and multipath, so it scatters around SNR_eq.

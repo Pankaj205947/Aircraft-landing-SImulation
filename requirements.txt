@@ -1,0 +1,6 @@
+# Tested with Python 3.9.13
+numpy>=1.21,<2.0       # tested 1.24.2
+scipy>=1.7             # tested 1.9.1
+opencv-python>=4.5     # tested 4.7.0
+matplotlib>=3.4        # tested 3.5.2 (validation plots, IQ figure)
+# h5py>=3.0  (optional: only to open the MATLAB v7.3 IQ files from Python)

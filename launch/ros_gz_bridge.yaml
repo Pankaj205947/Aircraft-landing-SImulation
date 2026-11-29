@@ -1,0 +1,32 @@
+# ROS-Gazebo Bridge Configuration for Multi-Modal Aircraft Sensors
+# Maps Gazebo Transport messages directly to standard ROS 2 messages
+
+- ros_topic_name: "/aircraft/lidar/points"
+  gz_topic_name: "/aircraft/lidar/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/aircraft/camera/image_raw"
+  gz_topic_name: "/aircraft/camera/image_raw"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/aircraft/camera/camera_info"
+  gz_topic_name: "/aircraft/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/aircraft/radar/points"
+  gz_topic_name: "/aircraft/radar/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
