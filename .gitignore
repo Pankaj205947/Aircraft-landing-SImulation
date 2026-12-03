@@ -19,6 +19,7 @@ docs/*.nav
 docs/*.out
 docs/*.snm
 docs/*.toc
+docs/sensor_model_equations.pdf
 
 # Local backups and stale snapshots
 *.pre_*
@@ -49,3 +50,6 @@ matlab/generate_sensor_dataset.m
 matlab/run_dashboard.m
 matlab/view_collected_dataset
 docs/iq_section.tex
+
+# Reference books kept locally (copyrighted, do not commit)
+*SKLOINK*.pdf
