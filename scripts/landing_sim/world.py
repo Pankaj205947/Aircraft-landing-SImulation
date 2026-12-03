@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 WORLD_SDF = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                         "..", "worlds", "runway_world.sdf"))
+                                         "..", "..", "worlds", "runway_world.sdf"))
 # terrain = ground plane (drawn procedurally), sensor_aircraft = ourselves,
 # runway_centerline_09r is a solid strip in Gazebo; the dataset draws ICAO dashes instead.
 SKIP_MODELS = {"terrain", "sensor_aircraft", "runway_centerline_09r"}

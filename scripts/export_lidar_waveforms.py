@@ -43,7 +43,10 @@ import numpy as np
 import scipy.io as sio
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import generate_sensor_dataset as G                               # noqa: E402
+from landing_sim.geometry import sensor_pose                    # noqa: E402
+from landing_sim.sensors import LidarConfig                     # noqa: E402
+
+LIDAR = LidarConfig()                                           # ray layout shared with the generator
 
 C = 299792458.0
 FS = 500e6                    # ADC sample rate
@@ -52,16 +55,16 @@ ADC_BITS = 12
 BASELINE = 200.0              # counts
 NOISE_RMS = 8.0               # counts
 SNR_TH = 6.0                  # echo peak / noise rms at the range limit (= detection threshold)
-R_MAX = G.LIDAR_MAX_RANGE
-REFL_AT_RMAX = 0.8
+R_MAX = LIDAR.max_range
+REFL_AT_RMAX = LIDAR.max_range_reflectivity
 
 
 def rays(n_az):
-    az = np.linspace(*G.LIDAR_AZ_DEG, n_az)
-    el = np.linspace(*G.LIDAR_EL_DEG, G.LIDAR_CHANNELS)
+    az = np.linspace(*LIDAR.az_deg, n_az)
+    el = np.linspace(*LIDAR.el_deg, LIDAR.channels)
     AZ, EL = np.meshgrid(np.radians(az), np.radians(el))              # (channels, az)
     d = np.stack([np.cos(EL) * np.cos(AZ), np.cos(EL) * np.sin(AZ), np.sin(EL)], axis=-1)
-    toff = -G.DT + (np.arange(n_az) + 0.5) / n_az * G.DT
+    toff = LIDAR.firing_offsets(n_az)
     return az, el, d, toff
 
 
@@ -77,12 +80,12 @@ def export_frame(ds, fr, rng):
     ring = np.atleast_1d(li["ring"]).astype(int)
     toff_p = np.atleast_1d(li["time_offset"]).astype(np.float64)
 
-    _, R_ws = G.sensor_pose(np.asarray(gt["aircraft_pos"], float), np.asarray(gt["aircraft_rpy"], float), T_body)
+    _, R_ws = sensor_pose(np.asarray(gt["aircraft_pos"], float), np.asarray(gt["aircraft_rpy"], float), T_body)
     v_s = R_ws.T @ np.asarray(gt["aircraft_vel"], float)              # aircraft velocity, sensor frame
     az, el, d, toff = rays(n_az)
 
     # ray behind each point: ring from the file, azimuth column from the firing time
-    col = np.clip(np.rint((toff_p + G.DT) / G.DT * n_az - 0.5).astype(int), 0, n_az - 1)
+    col = np.clip(np.rint((toff_p + LIDAR.scan_duration_s) / LIDAR.scan_duration_s * n_az - 0.5).astype(int), 0, n_az - 1)
     # range from where the LiDAR fired: point = toff * v_s + R * d  (sensor frame, frame time)
     rel = pts[:, :3] - toff_p[:, None] * v_s
     R = np.linalg.norm(rel, axis=1)
@@ -92,8 +95,8 @@ def export_frame(ds, fr, rng):
     t = np.arange(n_s) / FS
     rng_axis = C * t / 2
     sig_t = PULSE_FWHM / 2.3548
-    wave = BASELINE + NOISE_RMS * rng.standard_normal((G.LIDAR_CHANNELS, n_az, n_s), dtype=np.float32)
-    point_index = -np.ones((G.LIDAR_CHANNELS, n_az), dtype=np.int32)
+    wave = BASELINE + NOISE_RMS * rng.standard_normal((LIDAR.channels, n_az, n_s), dtype=np.float32)
+    point_index = -np.ones((LIDAR.channels, n_az), dtype=np.int32)
     inten = np.clip(pts[:, 3], 0.01, 1.0)
     snr = SNR_TH * (R_MAX ** 2 * inten / REFL_AT_RMAX) / np.maximum(R, 1.0) ** 2
     for k in range(len(pts)):

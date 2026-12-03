@@ -121,7 +121,7 @@ A detection is then declared on a CFAR-normalized envelope at Pfa = 1e−8 per c
 | Average power | 0.03 W | 20 W |
 | TX / RX beam | 120°×30° / 2°×8° | 8°×14° / 2°×3.5° |
 
-The Far-mode values follow the specification ("Table 3: RTX Radar Sensor Configuration Parameters"). In Near mode, the PRF and CPI were chosen so that the 72 m/s approach speed is unambiguous and one CPI fits in the 100 ms frame. All values are defined in `RADAR_NEAR` and `RADAR_FAR` in `scripts/generate_sensor_dataset.py`.
+The Far-mode values follow the specification ("Table 3: RTX Radar Sensor Configuration Parameters"). In Near mode, the PRF and CPI were chosen so that the 72 m/s approach speed is unambiguous and one CPI fits in the 100 ms frame. All values are defined in `NEAR_MODE()` and `FAR_MODE()` in `scripts/landing_sim/sensors/radar.py`.
 
 **LiDAR.** Each frame is a rolling scan over 0.1 s, so the firing origin moves with the aircraft. Each ray is intersected exactly with the airport geometry, which is parsed from `worlds/runway_world.sdf`. Returns are kept with a probability that depends on range, reflectivity and incidence angle. Range noise is σ = 2 cm + 1e−4·R. Intensity is reflectivity × cos(incidence), plus noise.
 
@@ -173,8 +173,13 @@ cd plugins && mkdir -p build && cd build && cmake .. && make && cd ../..
 ## 6. Repository layout
 
 ```
-scripts/   generate_sensor_dataset.py (main generator), airport_scene.py (SDF parser),
+scripts/   generate_sensor_dataset.py (command-line entry point of the generator),
            validate_sensor_models.py, export_dashboard_video.py, export_lidar_waveforms.py
+scripts/landing_sim/   the simulation package used by those scripts:
+           flight.py     landing trajectory, scenario (wind, weather), flight disturbances
+           scene.py      runway, targets, airport scenery (world.py parses the SDF)
+           sensors/      Sensor base class + camera.py, lidar.py, radar.py
+           dataset.py    on-disk dataset layout;  generator.py  the frame loop
 matlab/    dataset viewer, radar cross-checks, ROS 2 subscriber, radar_config_params.m
 worlds/    runway_world.sdf: the airport scene used by Gazebo AND by the Python generator
 models/    aircraft model (SDF)
@@ -184,4 +189,6 @@ docs/      sensor model equations (PDF and LaTeX), IQ / LiDAR waveform example f
 validation/  validation and MATLAB cross-check results
 ```
 
-Note: the trajectory constants appear in two places, `plugins/aircraft_landing_plugin.cc` and the top of `generate_sensor_dataset.py`. If you change one, change the other.
+Note: the trajectory constants appear in two places, `plugins/aircraft_landing_plugin.cc` and `LandingProfile` in `scripts/landing_sim/flight.py`. If you change one, change the other.
+
+To add a sensor, subclass `Sensor` (`scripts/landing_sim/sensors/base.py`): implement `capture()` (one frame → data, ground-truth fields, summary fields), `save()` and `calibration()`, then add an instance to the sensor list in `DatasetGenerator.build()`.

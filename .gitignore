@@ -1,6 +1,7 @@
 # Generated data (multi-GB): regenerate with scripts/generate_sensor_dataset.py
 dataset/
 dataset_old/
+dataset_prabhat/
 *.mp4
 
 # Build output (rebuild the plugin with cmake)
@@ -37,3 +38,14 @@ CLAUDE.md
 
 scripts/prabhat/
 .~lock.*
+
+# Kept locally, not part of the published layout (see docs/CODE_WALKTHROUGH.md)
+scripts/airport_scene.py
+scripts/generate_dataset.py
+scripts/record_gazebo_simulation.py
+record_simulation.sh
+worlds/runway_world_record.sdf
+matlab/generate_sensor_dataset.m
+matlab/run_dashboard.m
+matlab/view_collected_dataset
+docs/iq_section.tex
