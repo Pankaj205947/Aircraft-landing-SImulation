@@ -100,7 +100,7 @@ g = sio.loadmat("dataset/ground_truth/gt_0650.mat")
 
 ## 3. How the sensors are modelled
 
-The full set of equations, one slide per model, is in **[`docs/sensor_model_equations.pdf`](docs/sensor_model_equations.pdf)**. In summary:
+The full set of equations, one slide per model, is in **[`docs/radar.pdf`](docs/radar.pdf) (LaTeX source: `docs/sensor_model_equations.tex`)**. In summary:
 
 **Radar.** The simulation works at the **detection level**: it produces the detection list and a statistical range-Doppler map, not raw IQ samples. For each scatterer it computes the following:
 - SINR from the radar equation (energy form), using P_avg, the CPI, Gt/Gr, λ, the noise figure and losses.

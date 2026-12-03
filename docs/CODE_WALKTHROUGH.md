@@ -1,6 +1,6 @@
 # Code walkthrough
 
-This guide is a reading order for the dataset generator. Start with how one frame is produced, then read each model in the order it runs. For how to install and run the code, see the [README](../README.md). The equations behind each sensor model are in [sensor_model_equations.pdf](sensor_model_equations.pdf).
+This guide is a reading order for the dataset generator. Start with how one frame is produced, then read each model in the order it runs. For how to install and run the code, see the [README](../README.md). The equations behind each sensor model are in [radar.pdf](radar.pdf).
 
 ## The big picture
 
@@ -146,7 +146,7 @@ It is a procedural rasteriser, not a photorealistic render.
 | [`plugins/`](../plugins) | The Gazebo Classic trajectory plugin and its `CMakeLists.txt` |
 | [`launch/`](../launch), `run_gazebo.sh` | Gazebo / ROS 2 launch files (optional) |
 | [`matlab/`](../matlab) | The viewer, the radar cross-checks, and the ROS 2 subscriber `radar_lidar_subscriber.m`, which uses `radar_config_params.m` |
-| [`docs/`](.) | This walkthrough, the sensor-model equations (PDF and LaTeX), and an example IQ / LiDAR waveform figure |
+| [`docs/`](.) | This walkthrough, the sensor-model equations (`radar.pdf`, LaTeX source `sensor_model_equations.tex`), and an example IQ / LiDAR waveform figure |
 | [`validation/`](../validation) | Committed results of the validation and the MATLAB cross-checks |
 
 ## Suggested first session (about 15 minutes)
