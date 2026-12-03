@@ -1,18 +1,20 @@
 % Sensor model equations used in scripts/generate_sensor_dataset.py
 % Build:  pdflatex sensor_model_equations.tex   (run twice)
 \documentclass[aspectratio=169,10pt]{beamer}
-\usetheme{default}
+% \usetheme{default}
+\usetheme{metropolis}
 \usecolortheme{default}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[frame number]
-\usepackage{amsmath,amssymb,booktabs,bm}
+\usepackage{amsmath,booktabs,multirow,graphicx}
 \newcommand{\N}{\mathcal{N}}
 \newcommand{\CN}{\mathcal{CN}}
 \newcommand{\dB}{\,\mathrm{dB}}
 
-\title{Sensor Models: Equations}
-\subtitle{X-band radar (near / far) and 32-channel LiDAR\\ as implemented in \texttt{generate\_sensor\_dataset.py}}
-\date{}
+\title{Sensor Models: X-band Radar (Near/Far)}% and 32-channel LiDAR}
+\subtitle{Honeywell Ego Motion Project}
+\date{27th November, 2026}
+
 
 \begin{document}
 
@@ -21,14 +23,108 @@
 \end{frame}
 
 % ======================================================================
-\section{Radar}
+\begin{frame}{What we have done so far}
+  \small
+  \textbf{Tools evaluated, and why each fell short}
+  \begin{itemize}
+    \item \textbf{Isaac Sim:} built-in radar is FMCW, not pulse-based; configuring it for
+          37\,km ran out of memory
+    \item \textbf{Ansys:} has a pulse-based radar module, but it is not included in our
+          college licence
+    \item \textbf{Gazebo:} no radar sensor; it does provide sensor fusion and
+          synchronisation, which we reuse
+    \item \textbf{MATLAB:} radar models are available, but a waveform-level simulation of
+          every frame is too slow and memory-heavy for dataset generation, and the camera and
+          LiDAR would have to be rebuilt by hand
+  \end{itemize}
+  \vspace{0.3em}
+  \textbf{What we built instead}
+  \begin{itemize}
+    \item \textbf{Python generator}: landing trajectory (matches the Gazebo plugin), RGB camera, 32 channel LiDAR,
+          ground truth
+          \begin{itemize}
+            \item Near (1\,Nm) and far (20\,Nm) pulse-radar models with separate parameter sets
+            \item Radar effects: radar-equation SNR, antenna pattern, aspect-dependent and Swerling
+                  RCS, ground clutter, multipath, gas and rain loss, probabilistic detection with false
+                  alarms
+            \item Statistical range--Doppler map; waveform-level maps planned for every $N$th frame
+            \end{itemize}
+  \end{itemize}
+\end{frame}
+\begin{frame}{Radar Model}
+\clearpage
+\thispagestyle{empty}
 
+\noindent
+\vspace*{\fill}
+\begin{center}
+    \includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{image.png}
+
+    \vspace{0.5cm}
+    {\large Figure: Flowchart for Radar dataset generation}
+\end{center}
+\vspace*{\fill}
+
+\clearpage
+\end{frame}
+
+ 
+
+
+\section{Radar}
 \begin{frame}{Radar: what is computed}
   Each detection row has 7 columns:
   \[
     [\;\text{det\_idx},\ R,\ \theta_{az},\ \theta_{el},\ \dot R,\ \hat\sigma_{\mathrm{dBsm}},\ \mathrm{SINR}_{\mathrm{dB}}\;]
   \]
   \vspace{-0.5em}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Column & Meaning & Unit \\
+    \midrule
+    det\_idx & Detection number, sorted by range & -- \\
+    $R$ & Range: distance from the radar to the target & m \\
+    $\theta_{az}$ & Azimuth: horizontal angle from the radar boresight (+ = left) & deg \\
+    $\theta_{el}$ & Elevation: vertical angle from the radar boresight (+ = up) & deg \\
+    $\dot R$ & Range rate: radial speed ($-$ = closing, + = moving away) & m/s \\
+    $\hat\sigma_{\mathrm{dBsm}}$ & Estimated radar cross section of the target & dBsm \\
+    $\mathrm{SINR}_{\mathrm{dB}}$ & Measured signal-to-interference-plus-noise ratio & dB \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.5em}
+
+  \footnotesize Radar frame: X forward, Y left, Z up; mounted on the nose, tilted 3$^\circ$ down.
+\end{frame}
+% preamble: \newcommand{\N}{\mathcal{N}}
+\begin{frame}{Radar output columns}
+  \small
+  Notation: plain $=$ truth, $\tilde{\ }$ $=$ measured, $\hat{\ }$ $=$ estimated;
+  $\gamma = z = 10^{\mathrm{SINR}_{\mathrm{dB}}/10}$ (linear SINR, measured cell power);
+  $\Delta R,\Delta v$ resolutions; $\theta_{rx,az},\theta_{rx,el}$ receive beamwidths.
+  \begin{align*}
+    &\text{1. } i
+      && \text{detection index (sorted by range), } 1\dots N \\[2pt]
+    &\text{2. } \tilde R = R + \N(0,\sigma_R^2),
+      && \sigma_R = \sqrt{\left(\tfrac{\Delta R}{\sqrt{2\gamma}}\right)^{2} + \sigma_{R,0}^2} \\[2pt]
+    &\text{3. } \tilde\theta_{az} = \theta_{az} + \N(0,\sigma_{az}^2),
+      && \sigma_{az} = \sqrt{\left(\tfrac{\theta_{rx,az}}{1.6\sqrt{2\gamma}}\right)^{2} + \sigma_{az,0}^2} \\[2pt]
+    &\text{4. } \tilde\theta_{el} = \theta_{el} + \N(0,\sigma_{el}^2),
+      && \sigma_{el} = \sqrt{\left(\tfrac{\theta_{rx,el}}{1.6\sqrt{2\gamma}}\right)^{2} + \sigma_{el,0}^2} \\[2pt]
+    &\text{5. } \tilde{\dot R} = \mathrm{wrap}\!\left(\dot R + \N(0,\sigma_v^2),\,v_u\right),
+      && \sigma_v = \sqrt{\left(\tfrac{\Delta v}{\sqrt{2\gamma}}\right)^{2} + \sigma_{v,0}^2} \\[2pt]
+    &\text{6. } \hat\sigma_{\mathrm{dBsm}} = 10\log_{10}\frac{(z-1)(1+\mathrm{CNR})}{K},
+      && K = \frac{P_{avg}T_{cpi}G_tG_r\lambda^2}{(4\pi)^3R^4kT_0FL_{sys}}\,G_{beam}\,L_{prop} \\[2pt]
+    &\text{7. } \mathrm{SINR}_{\mathrm{dB}} = 10\log_{10}\gamma
+      && \gamma = z,\ \ \mathbb{E}[z]=1+\mathrm{SCNR}
+  \end{align*}
+  \[
+    \mathrm{wrap}(v, v_u) = \big((v + v_u) \bmod 2v_u\big) - v_u,
+    \qquad
+    \sigma_{R,0},\sigma_{az,0},\sigma_{el,0},\sigma_{v,0}:\ \text{error floors (near / far)}
+  \]
+\end{frame}
+\begin{frame}{Radar simulation pipeline }
   \begin{enumerate}
     \item Geometry: true range, angles and range rate of every scatterer
     \item Signal-to-noise ratio from the radar equation (with beam, propagation, multipath, motion)
@@ -37,33 +133,113 @@
     \item Detection decision against a CFAR threshold
     \item Measurement noise on range, angle, range rate; RCS and SINR estimates
   \end{enumerate}
+    
+\end{frame}
+\begin{frame}{Raw Sensor Data: Radar IQ Samples and LiDAR Waveforms}
+The main dataset is generated at detection level. For selected frames (100, 300, 450 and 650), raw sensor-level data was also produced so that the detection model can be checked against signal processing.
+
+    
+
+\textbf{Radar IQ (MATLAB).} Using the Python ground truth and radar parameters, MATLAB's Phased Array
+System Toolbox simulates the near-mode FMCW radar and saves a complex IQ cube of $5000 \times 1600$
+samples per frame ($f_s = 100$\,MHz, $B = 50$\,MHz, $T_{cpi} = 80$\,ms). A 2-D FFT gives the
+range-Doppler map and a CA-CFAR detector ($P_{fa} = 10^{-8}$) gives the detections. These matched the
+Python detections for all 7 strong targets (range-rate error $< 0.1$\,m/s). Clutter and scenery are
+not included at signal level.
+
+\textbf{Range-Doppler map (Python).} The Python map ($64 \times 128$ cells) is modelled, not computed
+from IQ. Each target's range $R=\|\mathbf p_t-\mathbf p_r\|$ and radial velocity
+$v_r=\mathbf r\cdot\mathbf v_{rel}/R$ give its detection; the measured values are placed in a
+range--Doppler cell on top of a noise floor with ground clutter and random speckle.
+\end{frame}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{iq_and_waveform_examples.png}
+  \caption{Frame 450. Left: I and Q samples of one radar sweep (noise-like before processing). Centre: range-Doppler map from the FFT of the $5000\times1600$ IQ cube; targets appear 30--60\,dB above the noise. Right: raw LiDAR waveform of one ray, with the echo pulse at the target range.}
+  \label{fig:iq_waveform}
+\end{figure}
+
+\begin{frame}{Radar: waveform parameters}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{align*}
+        \lambda &= \frac{c}{f_c}                && \text{wavelength} \\
+        \Delta R &= \frac{c}{2B}               && \text{range res.} \\
+        \Delta v &= \frac{\lambda}{2\,T_{cpi}} && \text{velocity res.} \\
+        v_{u} &= \frac{\lambda\,\mathrm{PRF}}{4} && \text{unamb. velocity} \\
+        R_{u} &= \frac{c}{2\,\mathrm{PRF}}     && \text{unamb. range} \\
+        N &= \mathrm{PRF}\cdot T_{cpi}         && \text{pulses per CPI} \\
+        G &= \frac{26000}{\theta_{az}^{\circ}\,\theta_{el}^{\circ}} && \text{antenna gain}
+      \end{align*}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \footnotesize
+      \setlength{\tabcolsep}{4pt}\begin{tabular}{llcc}
+        \toprule
+        & Parameter & Near & Far \\
+        \midrule
+        \multirow{10}{*}{\rotatebox{90}{Inputs}}
+        & Carrier frequency $f_c$ & 9 GHz & 9 GHz \\
+        & Bandwidth $B$ & 50 MHz & 83.7 MHz \\
+        & PRF & 20 kHz & 4 kHz \\
+        & CPI $T_{cpi}$ & 80 ms & 40 ms \\
+        & Average power $P_{avg}$ & 0.03 W & 20 W \\
+        & TX beam (az $\times$ el) & 120$^\circ\times$30$^\circ$ & 8$^\circ\times$14$^\circ$ \\
+        & RX beam (az $\times$ el) & 2$^\circ\times$8$^\circ$ & 2$^\circ\times$3.5$^\circ$ \\
+        & Noise figure / losses & 5 / 6 dB & 4 / 8 dB \\
+        & Max range & 1852 m & 37.04 km \\
+        & FOV (az, el) & $\pm$60$^\circ$, $\pm$15$^\circ$ & $\pm$4$^\circ$, $\pm$7$^\circ$ \\
+        \midrule
+        \multirow{7}{*}{\rotatebox{90}{Derived}}
+        & Wavelength $\lambda$ & 3.33 cm & 3.33 cm \\
+        & Range resolution $\Delta R$ & 3.0 m & 1.79 m \\
+        & Velocity resolution $\Delta v$ & 0.21 m/s & 0.42 m/s \\
+        & Unamb. velocity $v_u$ & $\pm$167 m/s & $\pm$33 m/s \\
+        & Unamb. range $R_u$ & 7.5 km & 37.5 km \\
+        & Pulses per CPI $N$ & 1600 & 160 \\
+        & Gain $G_t$ / $G_r$ & 8.6 / 32.1 dBi & 23.7 / 35.7 dBi \\
+        \bottomrule
+      \end{tabular}
+      \\[3pt]\scriptsize $P_{fa}=10^{-8}$ per cell (both modes).
+    \end{column}
+  \end{columns}
+\end{frame}
+\begin{frame}{PRF choice: range vs.\ velocity}
+  \textbf{What the radar measures}
+  \[
+    v_r = \frac{(\mathbf p_t-\mathbf p_r)\cdot(\mathbf v_t-\mathbf v_{ac})}{\lVert\mathbf p_t-\mathbf p_r\rVert}
+    \;\;(<0:\ \text{closing}),
+    \qquad f_D = -\frac{2\,v_r}{\lambda}
+  \]
+  \textbf{How long we listen:}\quad
+  $T_{cpi} = \dfrac{\lambda}{2\,\Delta v}$,\quad number of pulses $N = \mathrm{PRF}\cdot T_{cpi}$
+
   \vspace{0.5em}
-  The radar output is generated at detection level: no IQ samples are simulated.
-\end{frame}
+  \textbf{PRF has to sit between two limits}
+  \[
+    \underbrace{\frac{4\,|v_r|_{max}}{\lambda}}_{\text{too low: velocity wraps}}
+    \;\le\; \mathrm{PRF} \;\le\;
+    \underbrace{\frac{c}{2R_{max}}}_{\text{too high: range wraps}}
+  \]
 
-\begin{frame}{Radar: derived waveform parameters}
-  \begin{align*}
-    \lambda &= \frac{c}{f_c}                && \text{wavelength} \\
-    \Delta R &= \frac{c}{2B}               && \text{range resolution} \\
-    \Delta v &= \frac{\lambda}{2\,T_{cpi}} && \text{velocity resolution} \\
-    v_{u} &= \frac{\lambda\,\mathrm{PRF}}{4} && \text{unambiguous velocity } (\pm) \\
-    R_{u} &= \frac{c}{2\,\mathrm{PRF}}     && \text{unambiguous range} \\
-    G &= \frac{26000}{\theta_{az}^{\circ}\,\theta_{el}^{\circ}} && \text{antenna gain (beamwidths in degrees)}
-  \end{align*}
+  \vspace{0.3em}
   \small
-  \begin{tabular}{lcccccc}
-    \toprule
-    Mode & $\Delta R$ & $\Delta v$ & $v_u$ & $R_u$ & $G_t$ & $G_r$ \\
-    \midrule
-    Near & 3.0 m & 0.21 m/s & $\pm$167 m/s & 7.5 km & 8.6 dBi & 32.1 dBi \\
-    Far  & 1.79 m & 0.42 m/s & $\pm$33 m/s & 37.5 km & 23.7 dBi & 35.7 dBi \\
-    \bottomrule
+  \begin{tabular}{lcccc}
+    & lower limit & upper limit & PRF used & result \\ \hline
+    Near radar & 8.6 kHz & 81 kHz  & 20 kHz & both limits met \\
+    Far radar  & 8.6 kHz & 4.05 kHz & 4 kHz  & cannot meet both: range is OK, velocity wraps
   \end{tabular}
-\end{frame}
 
+  \vspace{0.4em}
+  \normalsize
+  \textbf{Takeaway:} at 37\,km the far radar must use a low PRF to avoid range ambiguity, so its measured velocity is wrapped.
+\end{frame}
+    
 \begin{frame}{Radar: geometry of each scatterer}
   \begin{align*}
-    \mathbf{s} &= \mathbf{R}_{ws}^{\mathsf T}\,(\mathbf{p}-\mathbf{o})
+    \mathbf{s} = \begin{bmatrix} s_x \\ s_y \\ s_z \end{bmatrix} &= \mathbf{R}_{ws}^{\mathsf T}\,(\mathbf{p}-\mathbf{o})
       && \text{target in the radar frame} \\
     R &= \lVert \mathbf{p}-\mathbf{o} \rVert && \text{slant range} \\
     \theta_{az} &= \operatorname{atan2}(s_y,\, s_x) && \text{azimuth} \\
@@ -72,6 +248,8 @@
       && \text{range rate ($<0$ = closing)}
   \end{align*}
   \small
+  $s_x$: distance along the radar boresight (forward), $s_y$: distance to the left of boresight,
+  $s_z$: distance above boresight (all in metres, radar frame).\\
   $\mathbf{p}$: scatterer position, $\mathbf{o}$: radar position, $\mathbf{R}_{ws}$: sensor-to-world rotation
   ($R_z(\psi)R_y(\theta)R_x(\phi)$, sensor tilted 3$^\circ$ down), $\mathbf{v}_t$, $\mathbf{v}_{ac}$: target and aircraft velocity.
 \end{frame}
@@ -99,7 +277,14 @@
 \end{frame}
 
 \begin{frame}{Beam pattern and propagation}
-  Two-way beam factor (dB): Gaussian TX illumination, RX element scan loss, beam straddle
+  \textbf{How much weaker is the echo when the target is off the beam centre?}\\
+  We apply the antenna pattern as a loss on the SNR (a gain factor, no waveform is simulated).
+  It has three parts:
+  \begin{itemize}
+    \item \textbf{TX beam:} the transmit beam is Gaussian, so power falls off with angle
+    \item \textbf{Scan loss:} the antenna sees less signal when looking far to the side
+    \item \textbf{Beam straddle:} the target may lie between two receive beams, which costs a bit more
+  \end{itemize}
   \begin{align*}
     G_{beam}^{\mathrm{dB}} = {}&
       -12.04\left[\left(\frac{\theta_{az}}{\theta_{tx,az}}\right)^{\!2}
@@ -108,23 +293,29 @@
       & -12.04\left[\left(\frac{\delta_{az}}{\theta_{rx,az}}\right)^{\!2}
                   +\left(\frac{\delta_{el}}{\theta_{rx,el}}\right)^{\!2}\right]
   \end{align*}
-  \small $\delta$: offset from the nearest digitally formed RX beam (beams spaced at half a beamwidth).
+  \small $\delta$: how far the target is from the nearest receive beam (beams are spaced half a beamwidth apart).
   \normalsize
-  \vspace{0.6em}
+  \vspace{0.4em}
 
-  Two-way atmospheric and rain attenuation (ITU-R P.838 form):
+  \textbf{How much signal is lost in the air?}\\
+  The echo travels out and back, so the loss is counted twice (gas plus rain):
   \[
     L_{prop} = 10^{-2\,\left(\gamma_{atm} + k\,r^{\alpha}\right) R_{km}/10},
     \qquad \gamma_{atm}=0.012\ \mathrm{dB/km},\ k = 0.0094,\ \alpha = 1.27
   \]
-  \small $r$: rain rate in mm/h. Checked against MATLAB \texttt{gaspl} (ITU-R P.676) and P.838-3.
+  \small $r$: rain rate in mm/h, $R_{km}$: range in km. Values follow ITU-R P.676 (gas) and P.838 (rain);
+  checked against MATLAB \texttt{gaspl} and P.838-3.
 \end{frame}
 
 \begin{frame}{Ground multipath (two-ray model)}
+  \textbf{Idea:} the echo reaches the radar by two paths, a direct one and one that bounces off the
+  ground. The two copies add up or cancel depending on the extra path length, so the SNR rises and
+  falls with range and height.
   \[
     F_{mp} = \left|1 + \Gamma\, g_{tx}\, e^{-j 2\pi \Delta r/\lambda}\right|^2
              \left|1 + \Gamma\, g_{rx}\, e^{-j 2\pi \Delta r/\lambda}\right|^2
   \]
+  \textbf{Extra path length} of the bounced ray, and \textbf{ground reflection} (rougher ground reflects less):
   \[
     \Delta r = \sqrt{d^2 + (h_r+h_t)^2} - \sqrt{d^2 + (h_r-h_t)^2},
     \qquad
@@ -132,9 +323,10 @@
   \]
   \small
   \begin{itemize}
-    \item $h_r, h_t$: radar and target heights above the runway, $d$: ground distance, $\psi$: grazing angle
+    \item $h_r, h_t$: radar and target heights above the runway; $d$: ground distance; $\psi$: grazing angle
     \item $|\Gamma_0| = 0.9$ (asphalt), $0.6$ (grass); $h_{rms} = 3$ mm (asphalt), $3$ cm (grass)
-    \item $g_{tx}, g_{rx}$: TX and RX beam gain towards the image (reflected) ray relative to the direct ray
+    \item $g_{tx}, g_{rx}$: how strong the TX and RX beams are towards the bounced ray, compared with the direct ray
+    \item Two squared terms because the signal goes out and comes back (two-way)
   \end{itemize}
 \end{frame}
 
@@ -204,135 +396,119 @@
   $-40$ dB Doppler sidelobes).
 \end{frame}
 
+% preamble: \newcommand{\CN}{\mathcal{CN}} \newcommand{\dB}{\,\mathrm{dB}}
 \begin{frame}{Detection decision}
-  Complex echo in the target cell, normalised by noise $+$ clutter:
+  \textbf{Step 1: the echo in the target's cell.} Signal plus random noise and clutter, scaled so the
+  noise-plus-clutter level is 1:
   \[
     x = \sqrt{\mathrm{SNR}}\;e^{j\phi} + \sqrt{1+\mathrm{CNR}}\;n,
     \qquad \phi\sim\mathcal U(0,2\pi),\quad n\sim\CN(0,1)
   \]
+  \textbf{Step 2: measured power and threshold.} Declare a detection if the power is above the
+  threshold, which is set by the allowed false-alarm probability:
   \[
     z = \frac{|x|^2}{1+\mathrm{CNR}},
     \qquad
     \text{detected if}\quad z \ge \eta = -\ln P_{fa} = 18.4\ (12.7\dB),\quad P_{fa}=10^{-8}
   \]
-  For a Swerling 1 target this gives
+  \textbf{Step 3: detection probability.} For a fluctuating target (Swerling 1):
   \[
     P_d = P_{fa}^{\,1/(1+\mathrm{SINR})},\qquad \mathrm{SINR} = \frac{\mathrm{SNR}}{1+\mathrm{CNR}}
   \]
-  False alarms per frame (Poisson):
+  \textbf{Step 4: false alarms.} Noise alone sometimes crosses the threshold. The number per frame
+  is Poisson with mean equal to $P_{fa}$ times the number of cells:
   \[
     \bar N_{FA} = P_{fa}\,\frac{R_{max}-R_{min}}{\Delta R}\cdot\frac{2v_u}{\Delta v}\cdot
                   \frac{2\theta_{az,FOV}}{\theta_{rx,az}}\cdot\frac{2\theta_{el,FOV}}{\theta_{rx,el}}
     \quad(\text{near } 2.2,\ \text{far } 0.53)
   \]
+  \small The four factors count range, Doppler, azimuth and elevation cells.
 \end{frame}
 
-\begin{frame}{Radar output columns}
-  \small
-  \begin{align*}
-    &\text{1. det\_idx}  && \text{detections sorted by range, } 1\dots N \\[2pt]
-    &\text{2. } \tilde R = R + \N(0,\sigma_R^2),
-      && \sigma_R = \sqrt{\left(\tfrac{\Delta R}{\sqrt{2\,\mathrm{SINR}}}\right)^{2} + \sigma_{R,0}^2} \\[2pt]
-    &\text{3. } \tilde\theta_{az} = \theta_{az} + \N(0,\sigma_{az}^2),
-      && \sigma_{az} = \sqrt{\left(\tfrac{\theta_{rx,az}}{1.6\sqrt{2\,\mathrm{SINR}}}\right)^{2} + (0.05^\circ)^2} \\[2pt]
-    &\text{4. } \tilde\theta_{el} = \theta_{el} + \N(0,\sigma_{el}^2),
-      && \sigma_{el} = \sqrt{\left(\tfrac{\theta_{rx,el}}{1.6\sqrt{2\,\mathrm{SINR}}}\right)^{2} + (0.05^\circ)^2} \\[2pt]
-    &\text{5. } \tilde{\dot R} = \mathrm{wrap}\!\left(\dot R + \N(0,\sigma_v^2),\,v_u\right),
-      && \sigma_v = \sqrt{\left(\tfrac{\Delta v}{\sqrt{2\,\mathrm{SINR}}}\right)^{2} + \sigma_{v,0}^2} \\[2pt]
-    &\text{6. } \hat\sigma_{\mathrm{dBsm}} = 10\log_{10}\frac{(z-1)(1+\mathrm{CNR})}{K},
-      && K = \frac{P_{avg}T_{cpi}G_tG_r\lambda^2}{(4\pi)^3R^4kT_0FL_{sys}}\,G_{beam}\,L_{prop} \\[2pt]
-    &\text{7. } \mathrm{SINR}_{\mathrm{dB}} = 10\log_{10} z
-  \end{align*}
-  \[
-    \mathrm{wrap}(v, v_u) = \big((v + v_u) \bmod 2v_u\big) - v_u
-    \qquad
-    \sigma_{R,0} = 0.05 / 0.2\text{ m},\ \sigma_{v,0} = 0.02 / 0.05\text{ m/s (near / far)}
-  \]
-  \footnotesize The radar's RCS estimate knows its own beam and a standard atmosphere, not multipath or motion loss.
-\end{frame}
 
-% ======================================================================
-\section{LiDAR}
 
-\begin{frame}{LiDAR: scan geometry}
-  Each point is $[X,\ Y,\ Z,\ I]$ in the sensor frame. 32 channels $\times$ 1024 azimuth samples.
-  \[
-    \mathbf d_{ij} =
-    \begin{bmatrix}
-      \cos\epsilon_i\cos\alpha_j \\ \cos\epsilon_i\sin\alpha_j \\ \sin\epsilon_i
-    \end{bmatrix},
-    \qquad
-    \alpha_j\in[-60^\circ, 60^\circ],\quad
-    \epsilon_i\in[-25^\circ, 10^\circ]
-  \]
-  Rolling scan: each azimuth column fires at its own time, from where the aircraft is then
-  \[
-    t_j = -T + \frac{j + 0.5}{N_{az}}\,T,\quad T = 0.1\text{ s},
-    \qquad
-    \mathbf O_j = \mathbf o + t_j\,\mathbf v_{ac},
-    \qquad
-    \mathbf p_t(t_j) = \mathbf p_t + t_j\,\mathbf v_t
-  \]
-  \small Targets also move during the scan, so the point cloud has realistic motion skew (not de-skewed).
-\end{frame}
+% % ======================================================================
+% \section{LiDAR}
 
-\begin{frame}{LiDAR: ray intersection}
-  Ground plane ($z = z_{rwy}$):
-  \[
-    R_g = \frac{z_{rwy} - O_z}{d_z},\qquad d_z<0,\quad \cos\theta_i = -d_z
-  \]
-  Boxes (targets and airport buildings), slab method in the box frame:
-  \[
-    \mathbf t_1 = \frac{\mathbf c - \mathbf h - \mathbf O}{\mathbf d},\quad
-    \mathbf t_2 = \frac{\mathbf c + \mathbf h - \mathbf O}{\mathbf d},\qquad
-    t_n = \max_k \min(t_{1k},t_{2k}),\quad
-    t_f = \min_k \max(t_{1k},t_{2k})
-  \]
-  \[
-    \text{hit if } 0 < t_n \le t_f,\qquad R = \min(\text{all hits}),\qquad
-    \cos\theta_i = |d_{k^*}|,\ k^* = \arg\max_k \min(t_{1k},t_{2k})
-  \]
-  \small $\mathbf c$: box centre, $\mathbf h$: half-size, $\theta_i$: incidence angle on the hit face.
-  Valid hits: $1\text{ m} \le R \le 250$ m.
-\end{frame}
+% \begin{frame}{LiDAR: scan geometry}
+%   Each point is $[X,\ Y,\ Z,\ I]$ in the sensor frame. 32 channels $\times$ 1024 azimuth samples.
+%   \[
+%     \mathbf d_{ij} =
+%     \begin{bmatrix}
+%       \cos\epsilon_i\cos\alpha_j \\ \cos\epsilon_i\sin\alpha_j \\ \sin\epsilon_i
+%     \end{bmatrix},
+%     \qquad
+%     \alpha_j\in[-60^\circ, 60^\circ],\quad
+%     \epsilon_i\in[-25^\circ, 10^\circ]
+%   \]
+%   Rolling scan: each azimuth column fires at its own time, from where the aircraft is then
+%   \[
+%     t_j = -T + \frac{j + 0.5}{N_{az}}\,T,\quad T = 0.1\text{ s},
+%     \qquad
+%     \mathbf O_j = \mathbf o + t_j\,\mathbf v_{ac},
+%     \qquad
+%     \mathbf p_t(t_j) = \mathbf p_t + t_j\,\mathbf v_t
+%   \]
+%   \small Targets also move during the scan, so the point cloud has realistic motion skew (not de-skewed).
+% \end{frame}
 
-\begin{frame}{LiDAR: return probability}
-  Received power $\propto \rho\cos\theta_i / R^2$, so the maximum range scales as $\sqrt{\rho\cos\theta_i}$:
-  \[
-    R_{lim} = R_{max}\sqrt{\frac{\rho\cos\theta_i}{0.8}},\qquad R_{max} = 250\text{ m at }80\,\%\text{ reflectivity}
-  \]
-  \[
-    P_{det} = \frac{1 - p_{drop}}{1 + \exp\!\left(\dfrac{R - R_{lim}}{0.05\,R_{lim} + 1}\right)},
-    \qquad p_{drop} = 0.005
-  \]
-  \small
-  \begin{tabular}{lcccccc}
-    \toprule
-    Surface (905 nm) & asphalt & grass & paint & vehicle & aircraft & infrastructure \\
-    \midrule
-    $\rho$ & 0.10 & 0.25 & 0.75 & 0.50 & 0.70 & 0.35 \\
-    $R_{lim}$ at normal incidence & 88 m & 140 m & 242 m & 198 m & 234 m & 165 m \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
+% \begin{frame}{LiDAR: ray intersection}
+%   Ground plane ($z = z_{rwy}$):
+%   \[
+%     R_g = \frac{z_{rwy} - O_z}{d_z},\qquad d_z<0,\quad \cos\theta_i = -d_z
+%   \]
+%   Boxes (targets and airport buildings), slab method in the box frame:
+%   \[
+%     \mathbf t_1 = \frac{\mathbf c - \mathbf h - \mathbf O}{\mathbf d},\quad
+%     \mathbf t_2 = \frac{\mathbf c + \mathbf h - \mathbf O}{\mathbf d},\qquad
+%     t_n = \max_k \min(t_{1k},t_{2k}),\quad
+%     t_f = \min_k \max(t_{1k},t_{2k})
+%   \]
+%   \[
+%     \text{hit if } 0 < t_n \le t_f,\qquad R = \min(\text{all hits}),\qquad
+%     \cos\theta_i = |d_{k^*}|,\ k^* = \arg\max_k \min(t_{1k},t_{2k})
+%   \]
+%   \small $\mathbf c$: box centre, $\mathbf h$: half-size, $\theta_i$: incidence angle on the hit face.
+%   Valid hits: $1\text{ m} \le R \le 250$ m.
+% \end{frame}
 
-\begin{frame}{LiDAR output columns}
-  Range noise:
-  \[
-    \tilde R = R + \N\!\left(0,\ \sigma_R^2\right),\qquad \sigma_R = 0.02 + 10^{-4}R\ \ \text{m}
-  \]
-  Position (columns 1--3), expressed in the sensor frame at the frame timestamp:
-  \[
-    \begin{bmatrix} X \\ Y \\ Z \end{bmatrix}
-    = \mathbf R_{ws}^{\mathsf T}\left(\mathbf O_j + \tilde R\,\mathbf d_{ij} - \mathbf o\right)
-  \]
-  Intensity (column 4), calibrated reflectivity:
-  \[
-    I = \operatorname{clip}_{[0,1]}\!\Big(\rho\cos\theta_i\,\big(1 + \N(0,0.05^2)\big)
-        + \N\!\big(0,\ (0.01 + 0.03\,R/R_{max})^2\big)\Big)
-  \]
-  \small Also saved per point: ring index $i$, firing time $t_j$, and the label of the surface hit
-  (0 ground, 1--99 target id, $\ge$100 airport scenery).
-\end{frame}
+% \begin{frame}{LiDAR: return probability}
+%   Received power $\propto \rho\cos\theta_i / R^2$, so the maximum range scales as $\sqrt{\rho\cos\theta_i}$:
+%   \[
+%     R_{lim} = R_{max}\sqrt{\frac{\rho\cos\theta_i}{0.8}},\qquad R_{max} = 250\text{ m at }80\,\%\text{ reflectivity}
+%   \]
+%   \[
+%     P_{det} = \frac{1 - p_{drop}}{1 + \exp\!\left(\dfrac{R - R_{lim}}{0.05\,R_{lim} + 1}\right)},
+%     \qquad p_{drop} = 0.005
+%   \]
+%   \small
+%   \begin{tabular}{lcccccc}
+%     \toprule
+%     Surface (905 nm) & asphalt & grass & paint & vehicle & aircraft & infrastructure \\
+%     \midrule
+%     $\rho$ & 0.10 & 0.25 & 0.75 & 0.50 & 0.70 & 0.35 \\
+%     $R_{lim}$ at normal incidence & 88 m & 140 m & 242 m & 198 m & 234 m & 165 m \\
+%     \bottomrule
+%   \end{tabular}
+% \end{frame}
+
+% \begin{frame}{LiDAR output columns}
+%   Range noise:
+%   \[
+%     \tilde R = R + \N\!\left(0,\ \sigma_R^2\right),\qquad \sigma_R = 0.02 + 10^{-4}R\ \ \text{m}
+%   \]
+%   Position (columns 1--3), expressed in the sensor frame at the frame timestamp:
+%   \[
+%     \begin{bmatrix} X \\ Y \\ Z \end{bmatrix}
+%     = \mathbf R_{ws}^{\mathsf T}\left(\mathbf O_j + \tilde R\,\mathbf d_{ij} - \mathbf o\right)
+%   \]
+%   Intensity (column 4), calibrated reflectivity:
+%   \[
+%     I = \operatorname{clip}_{[0,1]}\!\Big(\rho\cos\theta_i\,\big(1 + \N(0,0.05^2)\big)
+%         + \N\!\big(0,\ (0.01 + 0.03\,R/R_{max})^2\big)\Big)
+%   \]
+%   \small Also saved per point: ring index $i$, firing time $t_j$, and the label of the surface hit
+%   (0 ground, 1--99 target id, $\ge$100 airport scenery).
+% \end{frame}
 
 \end{document}
