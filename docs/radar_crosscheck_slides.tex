@@ -1,0 +1,172 @@
+% Radar signal strength (SNR / SINR) checked against MATLAB, normal and non-ideal cases.
+% Plain-language version. Figures: fig_multipath.pdf, fig_sinr.pdf, fig_motion.pdf
+% Numbers: validation/matlab_crosscheck_log.txt and validation/matlab_nonideal_log.txt
+% (python3 scripts/export_radar_cases.py, then crosscheck_radar_nonideal in MATLAB).
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{amsmath,booktabs,multirow,graphicx}
+\newcommand{\ok}{\textbf{PASS}}
+\begin{document}
+
+%% ------------------------------------------------------------------------- 1
+\begin{frame}{How strong is each radar echo? The one formula behind every detection}
+  \small
+  For every object in every frame, the generator works out the \textbf{signal-to-noise-and-clutter ratio (SINR)}:
+  how much stronger the echo is than the noise and the ground echo around it.
+  \[
+    \mathrm{SINR} \;=\; \frac{\overbrace{\dfrac{P_{avg}\,T_{cpi}\,G_t G_r \lambda^2\,\sigma}{(4\pi)^3 k T_0 F L\, R^4}}^{\text{radar equation}}
+      \cdot \underbrace{G_{beam}}_{\text{where in the beam}}
+      \cdot \underbrace{L_{atm}}_{\text{air + rain}}
+      \cdot \underbrace{F_{mp}}_{\text{ground bounce}}
+      \cdot \underbrace{L_{m}}_{\text{motion}}}
+      {1 + \underbrace{\mathrm{CNR}}_{\text{ground echo}}}
+  \]
+  \begin{itemize}
+    \item A high SINR means the object is almost surely detected; a low SINR means it is often missed.
+    \item The question we asked: \textbf{does each part of this formula give the same number as MATLAB's own radar functions?}
+    \item We exported every part from the generator and let MATLAB recompute it independently.
+  \end{itemize}
+  \textbf{Answer: yes. All 15 checks pass.} Two places where we chose a simpler model are shown on the last slide.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 2
+\begin{frame}{Every part of the formula, checked against MATLAB}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \centering
+  \begin{tabular}{lllrrl}
+    \toprule
+    What is checked & In plain words & MATLAB function & Cases & Largest gap & \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Normal case: object straight ahead, clear air}}\\
+    Radar equation & echo strength vs distance & \texttt{radareqsnr} & 24 & 0.004 dB & \ok \\
+    $P_d=0.9$ at $P_{fa}=10^{-6}$ & SNR to see it 9 times in 10 & \texttt{albersheim}/\texttt{shnidman} & 3 & 0.21 dB$^*$ & \ok \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Non-ideal cases}}\\
+    Rain and air loss & echo weakened by weather & \texttt{radareqsnr} + loss & 28 & 0.000 dB & \ok \\
+    Beam shape & weaker off the beam centre & \texttt{phased.ULA}, cosine element & 8 beams & 0.19 dB & \ok \\
+    Antenna tilt loss & weaker at wide angles & \texttt{CosineAntennaElement} & 189 & 0.000 dB & \ok \\
+    All beam effects together & whole field of view & as above & 189 & 0.24 dB & \ok \\
+    Ground bounce & echo $\pm$ its reflection & \texttt{phased.TwoRayChannel} & 812 & 0.045 dB & \ok \\
+    Ground angle & angle the beam hits the ground & \texttt{grazingang} & 40 & 0.000 & \ok \\
+    Ground echo size & how much ground is in one cell & \texttt{surfclutterrcs} & 40 & 0.000 dB & \ok \\
+    Ground echo (CNR) & ground echo vs noise & \texttt{radareqsnr} & 40 & 0.000 dB & \ok \\
+    Grass reflectivity & $-20$ dB & \texttt{surfacegamma}, flatland & 1 & 0.23 dB & \ok \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Real dataset frames, everything together}}\\
+    SINR of every object & 122 objects in 14 frames & all of the above & 122 & 0.010 dB & \ok \\
+    Loss from movement & object moves while measured & MATLAB IQ simulation & 19 & 0.52 dB rms & \ok \\
+    \bottomrule
+  \end{tabular}\\[3pt]
+  \raggedright
+  1 dB is about a 26\,\% change in power; 0.01 dB is a 0.2\,\% change.\quad
+  $^*$ MATLAB's quick formulas vs the exact theory; our detector matches the exact theory.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 3
+\begin{frame}{Ground bounce: our model and MATLAB give the same curve}
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig_multipath.pdf}\\[2pt]
+  \footnotesize
+  \raggedright
+  The radar sees each object twice: directly, and reflected off the runway. The two echoes add up (up to $+12$ dB)
+  or cancel out (deep dips). Line = our generator, dots = MATLAB \texttt{TwoRayChannel}.\\[2pt]
+  They agree within 0.05 dB, including where the dips are and how deep they go.
+  Close to the ground (antenna 3 m, debris 0.35 m) the reflection costs up to 27 dB at 1.8 km,
+  which is why small runway debris is hard to see during rollout.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 4
+\begin{frame}{Ground echo (clutter): same numbers as MATLAB}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{lrrlrr}
+        \toprule
+        Mode & Height [m] & Dist. [m] & Ground & Echo [dBsm] & CNR [dB] \\
+        \midrule
+        Near & 54.7 & 300 & runway & $-24.4$ & 19.9 \\
+        Near & 54.7 & 300 & grass & $-12.4$ & 30.2 \\
+        Near & 13.8 & 700 & runway & $-30.4$ & 0.7 \\
+        Near & 3.0 & 300 & runway & $-37.0$ & 8.8 \\
+        Near & 3.0 & 1500 & grass & $-25.0$ & $-8.9$ \\
+        Far & 176 & 5000 & grass & $-9.6$ & 29.9 \\
+        Far & 176 & 15000 & grass & $-9.6$ & 10.8 \\
+        Far & 54.7 & 30000 & grass & $-14.7$ & $-6.6$ \\
+        \bottomrule
+      \end{tabular}\\[3pt]
+      All 40 test cells: Python and MATLAB identical (gap 0.000 dB).
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      \textbf{What is computed}\\[2pt]
+      \footnotesize
+      $\sigma^0 = \gamma\sin\psi$: how strongly the ground reflects ($\psi$ = angle at which the beam hits it)\\[2pt]
+      $\sigma_c = \sigma^0 \times$ area of ground in one radar cell\\[2pt]
+      CNR = how strong that ground echo is compared with noise\\[4pt]
+      Grass reflects $\sim$16 times more than the runway ($-20$ vs $-32$ dB); MATLAB's value for flat land is $-20.2$ dB.\\[4pt]
+      The radar also separates objects from the ground by speed (Doppler): the ground echo only counts in the
+      speed bin where it falls.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------------- 5
+\begin{frame}{All effects together, on real frames of the dataset}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.9\textwidth]{fig_sinr.pdf}\\
+      \scriptsize Every object (targets and airport buildings) in 14 frames, both radar modes.
+      Points on the diagonal = same answer. 68 of them are limited by ground echo. Largest gap 0.01 dB.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.9\textwidth]{fig_motion.pdf}\\
+      \scriptsize Objects move several metres during one 80 ms measurement, which smears their echo.
+      Our formula for this loss vs the loss measured in MATLAB's full signal simulation: within 1 dB for all 19 targets.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------------- 6
+\begin{frame}{Where we chose a simpler model (and what it costs)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small\textbf{Rain loss}\\[2pt]
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lrrr}
+        \toprule
+        Mode & Rain [mm/h] & Dist. [km] & Ours vs ITU \\
+        \midrule
+        Near & 50 & 1.85 & $-0.21$ dB \\
+        Far & 5 & 37.0 & $-0.65$ dB \\
+        Far & 20 & 20.0 & $-1.32$ dB \\
+        Far & 20 & 37.0 & $-2.45$ dB \\
+        Far & 50 & 37.0 & $-4.15$ dB \\
+        \bottomrule
+      \end{tabular}\\[3pt]
+      Our rain coefficients weaken the echo slightly more than the ITU-R P.838-3 standard, so we are on the
+      safe (pessimistic) side. It only matters for Far mode in heavy rain at long range, where nothing is
+      detectable anyway. The dataset has no rain.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small\textbf{Ground echo per speed bin}\\[2pt]
+      \scriptsize
+      We use a quick approximation for how much ground echo falls into one speed bin.\\[3pt]
+      In artificial test cases it can be far off (up to 25 dB).\\[3pt]
+      On the real dataset frames it changes the SINR by at most \textbf{0.44 dB}, because moving targets are far
+      from the ground's speed and buildings see a wide spread of ground speeds.\\[6pt]
+      \small\textbf{Easy improvements if needed}\\
+      \scriptsize
+      $\bullet$ use the exact ITU rain coefficients\\
+      $\bullet$ use the exact speed-bin formula (one line of code)
+    \end{column}
+  \end{columns}
+\end{frame}
+\end{document}

@@ -1,0 +1,131 @@
+% Radar data generation (detection level) and its signal-level (IQ) verification.
+% Numbers: validation/matlab_signal_level_comparison.csv + matlab_signal_level_log.txt
+% (signal_level_radar_check on frames 337 398 450 459 480 520 650 700), timing measured 2026-12-04.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{amsmath,booktabs,multirow,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+
+%% ------------------------------------------------------------------------- 1
+\begin{frame}{How the radar data is produced: detection-level simulation}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, font=\scriptsize, inner sep=3pt},
+      skip/.style={box, draw=black!35, text=black!45, dashed},
+      ours/.style={box, fill=blue!8},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      node distance=4mm]
+    \node[font=\scriptsize\bfseries, anchor=east] at (-0.3,0) {Real radar};
+    \node[skip] (t) at (0.9,0) {Transmit};
+    \node[skip, right=of t] (iq) {IQ samples};
+    \node[skip, right=of iq] (fft) {FFT};
+    \node[skip, right=of fft] (rd) {Range-Doppler\\map};
+    \node[box, right=of rd] (cfar) {CFAR};
+    \node[box, right=of cfar, fill=black!6] (det) {Detections};
+    \foreach \a/\b in {t/iq, iq/fft, fft/rd, rd/cfar, cfar/det} \draw[arr] (\a) -- (\b);
+    \node[font=\scriptsize\bfseries, anchor=east] at (-0.3,-1.5) {Generator};
+    \node[ours, anchor=west] (snr) at (0.2,-1.5) {SNR per object: radar equation\\$\times$ beam, rain, multipath, motion loss};
+    \node[ours, right=of snr] (cl) {+ clutter\\(CNR)};
+    \node[ours, right=of cl] (dec) {CFAR decision on\\a random envelope};
+    \node[ours, right=of dec] (noise) {measurement\\noise};
+    \foreach \a/\b in {snr/cl, cl/dec, dec/noise} \draw[arr] (\a) -- (\b);
+    \draw[arr] (noise.east) -| (det.south);
+  \end{tikzpicture}\\[6pt]
+  \raggedright\small
+  Steps 1--4 (transmit, IQ, FFT, range-Doppler map) are not simulated; the generator computes what they
+  would deliver (the SINR in each cell) and draws the CFAR decision from it.\\[4pt]
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{lrrr}
+    \toprule
+    Measured cost per frame & Time & Storage & Content \\
+    \midrule
+    Python generator, radar (Near + Far) & \textbf{19 ms} & 0.04 MB & 77 detections (median), clutter, multipath \\
+    MATLAB IQ simulation (Near only)     & \textbf{0.7--1.5 s} & \textbf{61 MB} & 3 point targets, no clutter \\
+    \bottomrule
+  \end{tabular}\\[3pt]
+  \scriptsize All 945 frames: radar 18 s, full generator (camera, LiDAR, radar) 9.4 min. IQ for Near alone would be
+  $\approx$58 GB.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 2
+\begin{frame}{Verification: MATLAB IQ simulation vs Python detections}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \small\textbf{What MATLAB simulates} (\texttt{signal\_level\_radar\_check})\\[2pt]
+      \footnotesize
+      Same frames, poses and radar parameters as the dataset (read from \texttt{ground\_truth} and \texttt{calibration\_metadata}):\\[2pt]
+      FMCW, 50 MHz, 1600 sweeps $\times$ 5000 samples = 80 ms CPI\\
+      $\to$ \texttt{FreeSpace} (delay, Doppler, loss) $\to$ \texttt{RadarTarget}\\
+      $\to$ \texttt{ReceiverPreamp} (thermal noise) $\to$ dechirp\\
+      $\to$ \texttt{RangeDopplerResponse} (FFT) $\to$ \texttt{CFARDetector2D}\\[4pt]
+      Aircraft and targets move during the CPI (range and Doppler migration included).\\[4pt]
+      \scriptsize 8 frames from approach to rollout, 21 targets in the Near-mode FOV.
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{ll}
+        \toprule
+        Comparison & Agreement \\
+        \midrule
+        Detect / miss decision & \textbf{19 of 21} the same \\
+        Range, IQ vs Python$^\dagger$ & 16/17 within 3 m (1 cell); median 1.2 m \\
+        Range rate, IQ vs Python & 16/17 within 0.4 m/s; median 0.11 m/s \\
+        Range, IQ peak vs truth$^\dagger$ & median 0.07 m \\
+        SNR loss, IQ vs Python & rms 0.52 dB, max 0.92 dB \\
+        \bottomrule
+      \end{tabular}\\[4pt]
+      \scriptsize
+      $^\dagger$ After the timing offset: the target moves $v_r T_{cpi} \approx 5.6$ m during the CPI; the IQ measures the
+      mid-CPI position, Python the frame time ($v_r T_{cpi}/2 = 2.6$--$3.4$ m).\\[2pt]
+      Outlier: PAPI at 63 m in the flare (range rate changes by 3 m/s within the CPI).\\[2pt]
+      Different decisions: vehicle at 1851 m (the IQ CFAR does not test the last 10 range cells before the 1852 m map edge);
+      debris at 712 m (Python puts it in a $-26$ dB multipath null, the IQ run has no ground reflection).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------------- 3 (backup)
+\begin{frame}{Backup: per-target IQ vs Python comparison (Near mode)}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{0.92}
+  \begin{tabular}{rlrrrccrr}
+    \toprule
+    Frame & Target & $R$ [m] & $v_r$ [m/s] & SNR [dB] & IQ CFAR & Python & $\Delta R$ [m]$^\dagger$ & $\Delta v_r$ [m/s] \\
+    \midrule
+337 & Vehicle & 1851 & $-76.8$ & 24.1 & no & yes & -- & -- \\
+337 & PAPI & 1039 & $-69.2$ & 34.0 & yes & yes & $+0.6$ & $+0.12$ \\
+337 & Airliner & 1077 & $-65.0$ & 51.2 & yes & yes & $-2.5$ & $-0.19$ \\
+398 & Vehicle & 1383 & $-76.7$ & 29.1 & yes & yes & $-1.0$ & $+0.12$ \\
+398 & PAPI & 618 & $-69.1$ & 42.8 & yes & yes & $-0.2$ & $+0.01$ \\
+398 & Airliner & 697 & $-58.0$ & 60.4 & yes & yes & $-2.9$ & $-0.21$ \\
+450 & Vehicle & 984 & $-76.7$ & 35.0 & yes & yes & $-0.7$ & $+0.08$ \\
+450 & PAPI & 259 & $-68.3$ & 57.6 & yes & yes & $-1.5$ & $+0.21$ \\
+450 & ATC tower & 1781 & $-67.0$ & 59.8 & yes & yes & $-2.4$ & $-0.11$ \\
+459 & Vehicle & 915 & $-76.7$ & 36.3 & yes & yes & $-0.8$ & $+0.11$ \\
+459 & PAPI & 198 & $-67.7$ & 62.1 & yes & yes & $+1.1$ & $+0.39$ \\
+459 & ATC tower & 1721 & $-66.9$ & 60.3 & yes & yes & $+1.2$ & $+0.02$ \\
+480 & Vehicle & 754 & $-76.7$ & 39.7 & yes & yes & $-1.6$ & $+0.09$ \\
+480 & PAPI & 63 & $-52.7$ & 78.7 & yes & yes & $+5.7$ & $+3.08$ \\
+480 & ATC tower & 1581 & $-66.4$ & 61.5 & yes & yes & $+0.1$ & $+0.06$ \\
+520 & Vehicle & 448 & $-75.9$ & 48.8 & yes & yes & $-1.2$ & $-0.05$ \\
+520 & Runway debris & 1714 & $-68.4$ & 3.4 & no & no & -- & -- \\
+520 & ATC tower & 1318 & $-64.5$ & 64.2 & yes & yes & $+2.4$ & $-0.08$ \\
+650 & Runway debris & 926 & $-48.8$ & 14.1 & no & no & -- & -- \\
+650 & ATC tower & 633 & $-35.1$ & 73.7 & yes & yes & $+0.8$ & $-0.29$ \\
+700 & Runway debris & 712 & $-36.7$ & 18.6 & yes & no & -- & -- \\
+    \bottomrule
+  \end{tabular}\\[2pt]
+  \raggedright
+  $\Delta$ = IQ CFAR detection $-$ Python detection. $^\dagger$ corrected for the mid-CPI timing ($v_r T_{cpi}/2$).
+  SNR: radar equation (mean RCS). Source: \texttt{validation/matlab\_signal\_level\_comparison.csv}.
+\end{frame}
+\end{document}

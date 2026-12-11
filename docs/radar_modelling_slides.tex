@@ -1,0 +1,92 @@
+% Two ways to simulate a radar, which one we used, and how the two compare.
+% Numbers: validation/matlab_signal_level_comparison.csv (8 frames, 21 targets) and measured run times.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{amsmath,booktabs,multirow,graphicx}
+\usepackage{array}
+\begin{document}
+
+%% ------------------------------------------------------------------------- 1
+\begin{frame}{Two ways to simulate a radar}
+  \scriptsize
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \centering
+  \begin{tabular}{>{\bfseries\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.38\textwidth}}
+    \toprule
+    & \textbf{1. Detection-level} (statistical) & \textbf{2. Signal-level} (IQ + FFT) \\
+    \midrule
+    Idea & Compute how strong each echo is (radar equation), then decide by probability
+           whether it is detected and add measurement noise &
+           Simulate the actual radio signal: transmit, echo, receiver noise, IQ samples,
+           then FFT and CFAR, exactly like real radar hardware \\
+    Output & List of detections (range, angle, speed, strength) &
+             IQ samples $\to$ range-Doppler map $\to$ detections \\
+    MATLAB tools & \texttt{radarDataGenerator} (Radar Toolbox),\newline
+                   \texttt{radareqsnr}, \texttt{albersheim}, \texttt{shnidman} &
+                   \texttt{radarTransceiver} (Radar Toolbox),\newline
+                   \texttt{phased.FMCWWaveform}, \texttt{FreeSpace}, \texttt{RadarTarget},
+                   \texttt{ReceiverPreamp}, \texttt{RangeDopplerResponse}, \texttt{CFARDetector2D} \\
+    Speed & Milliseconds per frame & Seconds per frame, tens of MB of data per frame \\
+    Used for & Large datasets, tracking and sensor fusion, long scenarios &
+               Designing waveforms and signal processing (new CFAR, interference, AI on range-Doppler maps) \\
+    \bottomrule
+  \end{tabular}\\[6pt]
+  \raggedright\small
+  \textbf{What we did:} the dataset uses \textbf{detection-level} for all 945 frames (written in Python, because our MATLAB
+  R2020a has no Radar Toolbox). To check it, we ran the \textbf{signal-level} chain in MATLAB (Phased Array System Toolbox)
+  on selected frames, with the same aircraft positions, targets and radar settings.\\[3pt]
+  \tiny Both kinds are standard: MathWorks provides both models; automotive simulation standards (ASAM OSI) work at the
+  detection level; Schlager et al., SAE Int.\ J.\ CAV 3(3), 2020 classify sensor models as ideal, statistical (phenomenological) and physical.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 2
+\begin{frame}{Comparison: detection-level (our dataset) vs signal-level (MATLAB IQ)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \small\textbf{Same frames, same targets, two methods}\\[3pt]
+      \footnotesize
+      8 frames from approach to rollout, 21 targets in the Near-mode radar's view.\\[4pt]
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{ll}
+        \toprule
+        What we compared & Result \\
+        \midrule
+        Detected or missed & \textbf{same answer for 19 of 21} \\
+        Distance (range) & 16 of 17 within 3 m (1 range cell) \\
+        Speed (range rate) & 16 of 17 within 0.4 m/s \\
+        Signal lost to motion & all within 1 dB (rms 0.5 dB) \\
+        \bottomrule
+      \end{tabular}\\[4pt]
+      \scriptsize
+      Range is compared after allowing for the target's movement during the 80 ms measurement (IQ gives the
+      mid-point position, about 3 m closer).\\[2pt]
+      The two differences in detect/miss each have a known cause: one target sits at the 1852 m edge of the
+      range window, one is hidden by a ground reflection that the IQ run does not model.
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small\textbf{Cost per frame (measured)}\\[3pt]
+      \footnotesize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lrr}
+        \toprule
+        & Detection & Signal \\
+        & level & level (IQ) \\
+        \midrule
+        Time & 19 ms & 0.7--1.5 s \\
+        Data & 0.04 MB & 61 MB \\
+        Covers & both modes, & Near only, \\
+               & clutter, & 3 targets, \\
+               & multipath & no clutter \\
+        \bottomrule
+      \end{tabular}\\[6pt]
+      \textbf{Conclusion:} both methods agree on the detections, but the detection level is 40--80 times
+      faster (while covering more) and needs over 1000 times less storage. That is why the full dataset uses it.
+    \end{column}
+  \end{columns}
+\end{frame}
+\end{document}

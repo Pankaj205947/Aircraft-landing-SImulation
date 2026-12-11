@@ -12,8 +12,13 @@ import os
 import numpy as np
 import scipy.io as sio
 
+from .scene import Runway
+
 CONVENTIONS = {"Frame": "X forward, Y left, Z up", "Pitch": "+pitch = nose down (Gazebo)",
-               "SensorTilt_deg": 3.0, "T_body": "sensor-to-body 4x4", "RangeRate": "negative = closing"}
+               "SensorTilt_deg": 3.0, "T_body": "sensor-to-body 4x4", "RangeRate": "negative = closing",
+               "RadarTime": "radar detections describe the frame timestamp = centre of the CPI",
+               "GroundZ_m": Runway().z,
+               "RunwayAsphalt_m": np.array([Runway().x0, Runway().x1, Runway().half_width])}  # x0, x1, half width
 
 
 class DatasetWriter:
