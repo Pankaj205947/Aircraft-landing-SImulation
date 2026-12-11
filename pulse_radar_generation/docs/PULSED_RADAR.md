@@ -2,11 +2,11 @@
 
 This document records the change from an FMCW to a pulse-Doppler radar. It covers the waveform design, the code that changed, how each frame's echoes and range-Doppler map are produced, and how the result was checked.
 
-Paths are relative to the repository root; `matlab/…`, `scripts/…` and `results/…` rows marked "this folder" are in `experiments/pulsed_radar_rd/`. The overview for readers is [../README.md](../README.md).
+Paths are relative to the repository root; `matlab/…`, `scripts/…` and `results/…` rows marked "this folder" are in `pulse_radar_generation/`. The overview for readers is [../README.md](../README.md).
 
 Dates: 2026-12-08 (pulsed waveform, ground bounce, same RCS in both tools), 2026-12-09 (ground clutter with separate runway and grass reflectivity, receive beams, CFAR for clutter, one map per frame; Far mode at signal level; sidelobe gating and detection labels; maps for all 945 frames).
 
-Status: the signal-level maps of **both radar modes** contain every effect the detection-level dataset models: noise, RCS fluctuation, beam pattern, air loss, multipath, eclipsing, motion loss, ground clutter and CFAR. Every CFAR detection in a map is labelled (object id, ground clutter or false alarm). All parameter values and their Table 3 status are in [RADAR_PARAMETERS.md](../../../docs/RADAR_PARAMETERS.md).
+Status: the signal-level maps of **both radar modes** contain every effect the detection-level dataset models: noise, RCS fluctuation, beam pattern, air loss, multipath, eclipsing, motion loss, ground clutter and CFAR. Every CFAR detection in a map is labelled (object id, ground clutter or false alarm). All parameter values and their Table 3 status are in [RADAR_PARAMETERS.md](RADAR_PARAMETERS.md).
 
 ---
 
@@ -34,7 +34,7 @@ The average power, bandwidth, PRF and CPI stay the same. So the energy on target
 | Pulse compression gain | τ·B | 10 | 209 |
 | **Blind zone** | c·τ/2 | **30 m** | **375 m** |
 
-The client accepted the pulse widths as long as Table 3 is still met, and it is: the pulse width changes none of the Table 3 values. Range resolution comes from the bandwidth, velocity resolution from the CPI, and the energy is unchanged. See [RADAR_PARAMETERS.md](../../../docs/RADAR_PARAMETERS.md), Section 1. A shorter pulse shrinks the blind zone but needs a higher peak power for the same energy. In the flare, the PAPI lights are about 60 m away in Near mode, so the Near pulse must stay well under 0.4 µs. Far mode loses targets closer than 375 m, which is acceptable because Near mode covers that region.
+The client accepted the pulse widths as long as Table 3 is still met, and it is: the pulse width changes none of the Table 3 values. Range resolution comes from the bandwidth, velocity resolution from the CPI, and the energy is unchanged. See [RADAR_PARAMETERS.md](RADAR_PARAMETERS.md), Section 1. A shorter pulse shrinks the blind zone but needs a higher peak power for the same energy. In the flare, the PAPI lights are about 60 m away in Near mode, so the Near pulse must stay well under 0.4 µs. Far mode loses targets closer than 375 m, which is acceptable because Near mode covers that region.
 
 ## 3. What changed in the code
 
@@ -143,7 +143,7 @@ Notes:
 | Data per frame | 0.04 MB | 8.6 MB | ~16 MB |
 | All 945 frames | ~10 min | ~24 h with 4 sessions in parallel (~6 min per frame each, sharing the CPU) | ~16 h with 4 sessions |
 
-The full run uses `experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh <mode> <sessions>`: plain MATLAB sessions, no Parallel Computing Toolbox needed. Each session takes chunks of 10 frames, and frames whose map already exists are skipped, so an interrupted run is simply started again. Logs and per-chunk comparison CSVs go to `dataset/radar_<mode>_rd/logs/`. On this 32 GB machine, 4 Near sessions leave about 5 GB free, so Far runs after Near.
+The full run uses `pulse_radar_generation/scripts/generate_rd_maps.sh <mode> <sessions>`: plain MATLAB sessions, no Parallel Computing Toolbox needed. Each session takes chunks of 10 frames, and frames whose map already exists are skipped, so an interrupted run is simply started again. Logs and per-chunk comparison CSVs go to `dataset/radar_<mode>_rd/logs/`. On this 32 GB machine, 4 Near sessions leave about 5 GB free, so Far runs after Near.
 
 ## 7. How to run
 
@@ -153,7 +153,7 @@ python3 scripts/validate_sensor_models.py             # 14 checks
 python3 scripts/export_radar_cases.py                 # input for crosscheck_radar_nonideal
 ```
 ```matlab
-% from experiments/pulsed_radar_rd/matlab/ (R2020a inside matlabroot: run "rehash toolboxreset" once after adding files)
+% from pulse_radar_generation/matlab/ (R2020a inside matlabroot: run "rehash toolboxreset" once after adding files)
 crosscheck_radar_equation
 crosscheck_radar_nonideal
 pulsed_radar_rd                                       % 8 frames, writes dataset/radar_near_rd/ + results/matlab_pulsed_*
@@ -164,15 +164,15 @@ pulsed_radar_rd([], [], 'Clutter', false)             % without ground clutter (
 cfar_noise_calibration                                % CFAR false-alarm rate on noise-only maps
 ```
 ```bash
-python3 experiments/pulsed_radar_rd/scripts/export_clutter_points.py              # Python CNR at runway / grass test points
+python3 pulse_radar_generation/scripts/export_clutter_points.py              # Python CNR at runway / grass test points
 ```
 ```matlab
 pulsed_radar_rd([], [], 'CnrPoints', true)            % MATLAB clutter at the same points
 ```
 All frames (restartable; see Section 6):
 ```bash
-experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh near 4                    # 4 MATLAB sessions -> dataset/radar_near_rd/
-experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh far 4                     # -> dataset/radar_far_rd/
+pulse_radar_generation/scripts/generate_rd_maps.sh near 4                    # 4 MATLAB sessions -> dataset/radar_near_rd/
+pulse_radar_generation/scripts/generate_rd_maps.sh far 4                     # -> dataset/radar_far_rd/
 ```
 Read a map in Python:
 ```python
@@ -187,7 +187,7 @@ A frame without any scatterer in the radar's window has no map file.
 
 1. **Far mode velocity ambiguity:** staggered PRFs would resolve the ±33 m/s aliasing (Python's Far detections are aliased the same way, so the two stay consistent).
 2. **Optional:** a clutter-map CFAR to suppress the labelled ground-clutter detections, if the downstream task wants fewer of them; elevation beams as separate maps; a mixed-surface clutter cell in Python (beam wider than the runway at long range).
-3. **Client decisions:** see [RADAR_PARAMETERS.md](../../../docs/RADAR_PARAMETERS.md), Section 7 (power factor 0.7, velocity resolution, max velocity, measurement noise, trace depth).
+3. **Client decisions:** see [RADAR_PARAMETERS.md](RADAR_PARAMETERS.md), Section 7 (power factor 0.7, velocity resolution, max velocity, measurement noise, trace depth).
 
 ## Files
 
@@ -197,7 +197,7 @@ A frame without any scatterer in the radar's window has no map file.
 | `scripts/landing_sim/dataset.py` | `RadarTime`, `GroundZ_m`, `RunwayAsphalt_m` conventions |
 | `scripts/export_clutter_points.py` (this folder) | Python CNR at runway / grass test points → `results/clutter_points.csv` |
 | `matlab/cfar_noise_calibration.m` | CFAR false-alarm rate on noise-only maps |
-| `matlab/generate_rd_maps.m`, `experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh` | maps for all frames, several MATLAB sessions, restartable |
+| `matlab/generate_rd_maps.m`, `pulse_radar_generation/scripts/generate_rd_maps.sh` | maps for all frames, several MATLAB sessions, restartable |
 | `results/matlab_pulsed_far_{log.txt, objects, scatterers, clutter, eclipsing}.csv`, `matlab_pulsed_far_rd.png` | Far-mode 8-frame validation |
 | `results/matlab_pulsed_clutter.csv` | per object cell: CNR IQ vs Python |
 | `results/matlab_pulsed_clutter_points.csv`, `matlab_pulsed_clutter_points_log.txt` | runway / grass test points: CNR IQ vs Python |

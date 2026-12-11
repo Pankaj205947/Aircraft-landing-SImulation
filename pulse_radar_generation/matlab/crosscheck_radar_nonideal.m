@@ -5,10 +5,10 @@ function results = crosscheck_radar_nonideal(caseFile, iqCsv)
 % crosscheck_radar_equation.m.)
 %
 %   results = crosscheck_radar_nonideal()
-%   results = crosscheck_radar_nonideal('../validation/radar_nonideal_cases.json')
+%   results = crosscheck_radar_nonideal('../results/crosschecks/radar_nonideal_cases.json')
 %   results = crosscheck_radar_nonideal(caseFile, '../validation/matlab_signal_level_comparison.csv')
 %
-% Input: validation/radar_nonideal_cases.json, written by
+% Input: ../results/crosschecks/radar_nonideal_cases.json, written by
 %   python3 scripts/export_radar_cases.py
 % It holds every SNR / SINR term exactly as the Python radar computes it. This function
 % recomputes them with Phased Array System Toolbox (R2020a) functions:
@@ -21,19 +21,19 @@ function results = crosscheck_radar_nonideal(caseFile, iqCsv)
 %   J  all of the above, for every target in real dataset frames -> SNR, CNR and SINR
 %   K  motion loss vs the IQ simulation (signal_level_radar_check), if its CSV is given/present
 %
-% Writes validation/matlab_nonideal_log.txt, matlab_nonideal.json (results + the MATLAB
+% Writes ../results/crosschecks/matlab_nonideal_log.txt, matlab_nonideal.json (results + the MATLAB
 % multipath sweeps for plotting). Nothing in the Python scripts is changed.
 
 here = fileparts(mfilename('fullpath'));
 if nargin < 1 || isempty(caseFile)
-    caseFile = fullfile(here, '..', 'validation', 'radar_nonideal_cases.json');
+    caseFile = fullfile(here, '..', 'results', 'crosschecks', 'radar_nonideal_cases.json');
 end
 if ~isfile(caseFile)
-    error('Run "python3 scripts/export_radar_cases.py" first (missing %s)', caseFile);
+    error('Run "python3 pulse_radar_generation/scripts/export_radar_cases.py" first (missing %s)', caseFile);
 end
 outDir = fileparts(caseFile);
 if nargin < 2 || isempty(iqCsv)
-    iqCsv = fullfile(outDir, 'matlab_signal_level_comparison.csv');
+    iqCsv = fullfile(outDir, 'matlab_signal_level_comparison.csv');   % from signal_level_radar_check (copy in results/crosschecks)
 end
 D = jsondecode(fileread(caseFile));
 logFile = fullfile(outDir, 'matlab_nonideal_log.txt');

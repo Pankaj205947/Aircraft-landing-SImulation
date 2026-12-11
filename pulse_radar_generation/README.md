@@ -1,6 +1,8 @@
-# Pulse-Doppler radar: signal-level range-Doppler maps
+# Pulse radar generation: signal-level range-Doppler maps
 
-This experiment adds **signal-level radar data** to the aircraft-landing dataset. For every one of the 945 frames, and for both radar modes (Near and Far), it simulates the radar echoes pulse by pulse, processes them like a real pulse-Doppler radar, and saves:
+This folder is self-contained: all code, results, documents and sample data for the pulse-Doppler radar part of the aircraft-landing dataset. Nothing outside this folder was changed. A line-by-line guide to the code is in [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
+
+This work adds **signal-level radar data** to the aircraft-landing dataset. For every one of the 945 frames, and for both radar modes (Near and Far), it simulates the radar echoes pulse by pulse, processes them like a real pulse-Doppler radar, and saves:
 
 - the range-Doppler map;
 - the CFAR detections, each labelled with the truth.
@@ -57,7 +59,7 @@ Both radar levels use the **same parameters**: MATLAB reads them from `calibrati
 
 ## 2. Radar parameters
 
-The values come from the client specification "Table 3: RTX Radar Sensor Configuration Parameters" (9 GHz). The waveform is **pulse-Doppler with a pulsed linear-FM (chirp) waveform**. FMCW was ruled out by the client. The full parameter list, with the Table 3 status of each value, is in [`docs/RADAR_PARAMETERS.md`](../../docs/RADAR_PARAMETERS.md).
+The values come from the client specification "Table 3: RTX Radar Sensor Configuration Parameters" (9 GHz). The waveform is **pulse-Doppler with a pulsed linear-FM (chirp) waveform**. FMCW was ruled out by the client. The full parameter list, with the Table 3 status of each value, is in [`docs/RADAR_PARAMETERS.md`](docs/RADAR_PARAMETERS.md).
 
 | Parameter | Formula | Near mode | Far mode |
 |---|---|---|---|
@@ -245,28 +247,44 @@ Requirements:
 - Python 3.9 with numpy, scipy, opencv and matplotlib;
 - MATLAB R2020a or later with the Phased Array System Toolbox and the Signal Processing Toolbox.
 
-No Parallel Computing Toolbox is needed. Run from the repository root:
+No Parallel Computing Toolbox is needed. Run from the repository root.
+
+**Step 0, once: switch the generator to the pulse-Doppler radar.** The repository's Python generator is kept unchanged. The pulse-Doppler version of its two radar files (pulse width, blind zone, eclipsing, export of every radar scatterer for MATLAB) is in [`python_generator/`](python_generator/):
 
 ```bash
-python3 scripts/generate_sensor_dataset.py              # Python dataset, 945 frames (~10 min)
-python3 scripts/validate_sensor_models.py               # model checks against theory
-python3 experiments/pulsed_radar_rd/scripts/export_clutter_points.py   # Python clutter at test points
+pulse_radar_generation/python_generator/apply_to_repo.sh     # copies radar.py + dataset.py into scripts/landing_sim
+# (or: git apply pulse_radar_generation/python_generator/landing_sim_pulse_doppler.patch;  undo: git checkout -- scripts/landing_sim)
 ```
 
+**Step 1: Python dataset and checks.**
+
+```bash
+python3 scripts/generate_sensor_dataset.py              # Python dataset, 945 frames (~10 min) -> dataset/
+python3 scripts/validate_sensor_models.py               # model checks against theory (14 checks)
+python3 pulse_radar_generation/scripts/export_clutter_points.py   # Python clutter at test points
+python3 pulse_radar_generation/scripts/export_radar_cases.py      # inputs for crosscheck_radar_nonideal
+```
+
+**Step 2: MATLAB signal level** (R2020a installed inside matlabroot: run `rehash toolboxreset` once after adding files).
+
 ```matlab
-cd experiments/pulsed_radar_rd/matlab
+cd pulse_radar_generation/matlab
 pulsed_radar_rd                                  % 8 validation frames, Near -> results/matlab_pulsed_*
 pulsed_radar_rd([], [], 'Mode', 'far')           % same for Far -> results/matlab_pulsed_far_*
 pulsed_radar_rd([], [], 'CnrPoints', true)       % clutter check at runway / grass test points
 cfar_noise_calibration                           % CFAR false-alarm rate on noise-only maps
+crosscheck_radar_nonideal                        % rain, beam, multipath, clutter, SINR vs Toolbox -> results/crosschecks/
 ```
+
+**Step 3: all frames, previews, release packages.**
 
 ```bash
 # All 945 frames: N MATLAB sessions in parallel (Near ~4 GB RAM each), restartable
-experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh near 4
-experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh far 4
-python3 experiments/pulsed_radar_rd/scripts/show_sample.py              # previews of the samples
-python3 experiments/pulsed_radar_rd/scripts/plot_pulsed_figures.py      # figures in docs/
+pulse_radar_generation/scripts/generate_rd_maps.sh near 4
+pulse_radar_generation/scripts/generate_rd_maps.sh far 4
+python3 pulse_radar_generation/scripts/show_sample.py              # previews of the samples
+python3 pulse_radar_generation/scripts/plot_pulsed_figures.py      # figures in docs/
+pulse_radar_generation/scripts/package_dataset.sh                  # full dataset -> dataset_release/ parts < 2 GB
 ```
 
 Time per frame: Near 2.5–4 min, Far 1.5–3 min (one session). Noise and clutter are seeded with the frame number, so a rerun gives the same maps.
@@ -277,20 +295,29 @@ Time per frame: Near 2.5–4 min, Far 1.5–3 min (one session). Noise and clutt
 - Objects are point scatterers (1–12 per object), not full electromagnetic models.
 - Ground clutter has no multipath of its own. Elevation beams are not saved as separate maps; each echo uses its nearest elevation beam.
 - The −60 dB Doppler window reduces motion loss compared with the Python model, which assumes unwindowed processing. For fast closing targets the Python detection lists are therefore about 1–2.5 dB pessimistic compared with the maps.
-- Open points with the client (power factor 0.7, velocity resolution, maximum velocity, measurement noise) are listed in [`docs/RADAR_PARAMETERS.md`](../../docs/RADAR_PARAMETERS.md), Section 7.
+- Open points with the client (power factor 0.7, velocity resolution, maximum velocity, measurement noise) are listed in [`docs/RADAR_PARAMETERS.md`](docs/RADAR_PARAMETERS.md), Section 7.
 
 ## 10. Files
 
 | Path | Content |
 |---|---|
+| `README.md` | this overview |
+| `CODE_WALKTHROUGH.md` | guide through the code: what each function does, data flow, where to change things |
 | `matlab/pulsed_radar_rd.m` | the signal-level simulation: echoes, clutter, beams, processing, CFAR, labels, maps, self-tests |
 | `matlab/generate_rd_maps.m` | runs `pulsed_radar_rd` over all frames in chunks of 10 (one worker of N) |
 | `matlab/cfar_noise_calibration.m` | measures the CFAR false-alarm rate on noise-only maps |
+| `matlab/crosscheck_radar_nonideal.m` | rain, beam pattern, multipath, clutter and SINR of the Python model against Toolbox functions |
+| `python_generator/` | pulse-Doppler versions of `scripts/landing_sim/sensors/radar.py` and `dataset.py`, `apply_to_repo.sh`, the same change as a patch |
 | `scripts/generate_rd_maps.sh` | starts N MATLAB workers; logs in `dataset/radar_<mode>_rd/logs/` |
 | `scripts/export_clutter_points.py` | Python's clutter level at runway / grass test points, for the clutter check |
-| `scripts/show_sample.py` | loads a frame and draws the previews |
+| `scripts/export_radar_cases.py` | radar cases from real frames for `crosscheck_radar_nonideal` |
+| `scripts/show_sample.py` | loads a frame (`load_frame`) and draws the previews |
 | `scripts/plot_pulsed_figures.py` | figures for the docs and slides |
-| `results/` | validation outputs: logs, per-object / per-scatterer / clutter CSVs, maps |
+| `scripts/package_dataset.sh` | splits the full dataset into parts < 2 GB with checksums, for GitHub Releases |
+| `results/` | 8-frame validation of the maps: logs, per-object / per-scatterer / clutter CSVs, eclipsing test, map images |
+| `results/crosschecks/` | Python model checks re-run with the pulse-Doppler radar, and the Toolbox cross-checks |
 | `docs/PULSED_RADAR.md` | detailed design notes (why pulsed, design choices, tuning history) |
-| `docs/pulsed_radar_slides.pdf` | 7-slide summary for presentations |
+| `docs/RADAR_PARAMETERS.md` | every radar parameter, its formula and its Table 3 status; open client points |
+| `docs/pulsed_radar_slides.pdf` | 7-slide summary of the signal-level maps |
+| `docs/radar_*_slides.pdf` | earlier slides: radar modelling, Toolbox cross-checks, FMCW signal-level check |
 | `samples/` | 4 complete frames + previews |

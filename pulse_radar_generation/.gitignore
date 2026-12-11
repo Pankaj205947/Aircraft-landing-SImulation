@@ -1,0 +1,11 @@
+# LaTeX by-products
+docs/*.aux
+docs/*.log
+docs/*.nav
+docs/*.out
+docs/*.snm
+docs/*.toc
+docs/*.fls
+docs/*.fdb_latexmk
+# package_dataset.sh output
+dataset_release/

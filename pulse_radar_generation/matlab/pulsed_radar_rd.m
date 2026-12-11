@@ -46,7 +46,7 @@ function results = pulsed_radar_rd(datasetDir, frames, varargin)
 % multipath of clutter patches, bounces off vertical surfaces (two-ray model only).
 
 here = fileparts(mfilename('fullpath'));
-if nargin < 1 || isempty(datasetDir), datasetDir = fullfile(here, '..', '..', '..', 'dataset'); end
+if nargin < 1 || isempty(datasetDir), datasetDir = fullfile(here, '..', '..', 'dataset'); end
 if nargin < 2 || isempty(frames), frames = [337 398 450 459 480 520 650 700]; end
 ip = inputParser;
 ip.addParameter('SaveMap', true); ip.addParameter('SaveIQ', false);

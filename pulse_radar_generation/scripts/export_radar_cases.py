@@ -12,7 +12,7 @@ script covers the NON-IDEAL terms:
   J  end to end: every term for every target in real dataset frames (Near and Far), plus SINR
   K  motion loss for the same frames (compared with the MATLAB IQ simulation)
 
-Output: validation/radar_nonideal_cases.json. Nothing in the generator is changed.
+Output: pulse_radar_generation/results/crosschecks/radar_nonideal_cases.json. Nothing in the generator is changed.
 
 Usage: python3 scripts/export_radar_cases.py [--dataset DIR] [--out FILE] [--seed 42]
 """
@@ -27,7 +27,8 @@ import numpy as np
 import scipy.io as sio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+ROOT = os.path.join(HERE, "..", "..")          # repository root
+sys.path.insert(0, os.path.join(ROOT, "scripts"))   # landing_sim package (apply python_generator/ first)
 from landing_sim.flight import AircraftState                                   # noqa: E402
 from landing_sim.scene import Scene                                            # noqa: E402
 from landing_sim.sensors.radar import (GAUSS_BEAM_DB, Atmosphere, ConstantGammaClutter,  # noqa: E402
@@ -234,8 +235,8 @@ def frame_cases(ds, scene, mode, frames):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", default=os.path.join(HERE, "..", "dataset"))
-    ap.add_argument("--out", default=os.path.join(HERE, "..", "validation", "radar_nonideal_cases.json"))
+    ap.add_argument("--dataset", default=os.path.join(ROOT, "dataset"))
+    ap.add_argument("--out", default=os.path.join(HERE, "..", "results", "crosschecks", "radar_nonideal_cases.json"))
     ap.add_argument("--seed", type=int, default=42, help="seed the dataset was generated with")
     a = ap.parse_args()
     scene = Scene()

@@ -1,8 +1,8 @@
 """Read one frame of the dataset and draw camera + Near and Far range-Doppler maps.
 
-    python3 experiments/pulsed_radar_rd/scripts/show_sample.py                 # all sample frames
-    python3 experiments/pulsed_radar_rd/scripts/show_sample.py 450             # one frame
-    python3 experiments/pulsed_radar_rd/scripts/show_sample.py 450 --data dataset   # full dataset
+    python3 pulse_radar_generation/scripts/show_sample.py                 # all sample frames
+    python3 pulse_radar_generation/scripts/show_sample.py 450             # one frame
+    python3 pulse_radar_generation/scripts/show_sample.py 450 --data dataset   # full dataset
 
 Writes samples/preview_NNNN.png. Needs numpy, scipy, matplotlib (opencv not needed).
 Also a minimal example of how to read the files for a downstream task (see load_frame).

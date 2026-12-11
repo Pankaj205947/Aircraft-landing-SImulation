@@ -15,7 +15,7 @@ here = fileparts(mfilename('fullpath'));
 if nargin < 1 || isempty(mode), mode = 'near'; end
 if nargin < 2 || isempty(worker), worker = 1; end
 if nargin < 3 || isempty(nWorkers), nWorkers = 1; end
-if nargin < 5 || isempty(datasetDir), datasetDir = fullfile(here, '..', '..', '..', 'dataset'); end
+if nargin < 5 || isempty(datasetDir), datasetDir = fullfile(here, '..', '..', 'dataset'); end
 if nargin < 4 || isempty(frames)
     f = dir(fullfile(datasetDir, 'ground_truth', 'gt_*.mat'));
     frames = sort(cellfun(@(s) sscanf(s, 'gt_%d.mat'), {f.name}));

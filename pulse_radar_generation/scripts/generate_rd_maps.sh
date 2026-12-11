@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Signal-level range-Doppler maps for every dataset frame, N MATLAB sessions in parallel.
-#   experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh near 4      # Near mode, 4 workers (~4 GB RAM each)
-#   experiments/pulsed_radar_rd/scripts/generate_rd_maps.sh far 4
+#   pulse_radar_generation/scripts/generate_rd_maps.sh near 4      # Near mode, 4 workers (~4 GB RAM each)
+#   pulse_radar_generation/scripts/generate_rd_maps.sh far 4
 # Restartable: frames whose map already exists are skipped. Progress: dataset/radar_<mode>_rd/logs/worker_*.txt
 set -euo pipefail
 MODE=${1:-near}
 N=${2:-4}
 EXP="$(cd "$(dirname "$0")/.." && pwd)"
-HERE="$(cd "$EXP/../.." && pwd)"      # repository root
+HERE="$(cd "$EXP/.." && pwd)"      # repository root
 MATLAB=${MATLAB:-/home/anuradha/Desktop/matlab/bin/matlab}
 LOGS="$HERE/dataset/radar_${MODE}_rd/logs"
 mkdir -p "$LOGS"

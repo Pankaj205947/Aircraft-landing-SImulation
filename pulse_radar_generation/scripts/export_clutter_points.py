@@ -1,12 +1,12 @@
-"""python3 experiments/pulsed_radar_rd/scripts/export_clutter_points.py [DATASET_DIR] [FRAMES...]
+"""python3 pulse_radar_generation/scripts/export_clutter_points.py [DATASET_DIR] [FRAMES...]
 
 Python's ground-clutter CNR (ConstantGammaClutter.cnr) at test points on the runway (asphalt) and on
 the grass beside it, for the Near radar in the given frames. Each point is a stationary ground cell
 looked at with the beam steered on it, the same definition Python uses for an object's cell.
 MATLAB `pulsed_radar_rd([], [], 'CnrPoints', true)` simulates the clutter at the same points from
-ground patches and compares (experiments/pulsed_radar_rd/results/matlab_pulsed_clutter_points.csv).
+ground patches and compares (pulse_radar_generation/results/matlab_pulsed_clutter_points.csv).
 
-Writes experiments/pulsed_radar_rd/results/clutter_points.csv.
+Writes pulse_radar_generation/results/clutter_points.csv.
 """
 import csv
 import math
@@ -17,7 +17,7 @@ import numpy as np
 import scipy.io as sio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "..", "..", "..")              # repository root
+ROOT = os.path.join(HERE, "..", "..")                    # repository root
 sys.path.insert(0, os.path.join(ROOT, "scripts"))         # landing_sim package
 from landing_sim.geometry import sensor_pose  # noqa: E402
 from landing_sim.scene import Scene  # noqa: E402

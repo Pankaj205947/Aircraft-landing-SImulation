@@ -1,7 +1,7 @@
-"""python3 experiments/pulsed_radar_rd/scripts/plot_pulsed_figures.py [FRAME_A FRAME_B]   (after matlab pulsed_radar_rd)
+"""python3 pulse_radar_generation/scripts/plot_pulsed_figures.py [FRAME_A FRAME_B]   (after matlab pulsed_radar_rd)
 Slide figures for the pulse-Doppler work:
-  experiments/pulsed_radar_rd/docs/fig_pulsed_rd.pdf      two signal-level range-Doppler maps with truth and CFAR detections
-  experiments/pulsed_radar_rd/docs/fig_pulsed_checks.pdf  blind-zone self-test, per-scatterer SNR and clutter CNR (IQ vs Python)"""
+  pulse_radar_generation/docs/fig_pulsed_rd.pdf      two signal-level range-Doppler maps with truth and CFAR detections
+  pulse_radar_generation/docs/fig_pulsed_checks.pdf  blind-zone self-test, per-scatterer SNR and clutter CNR (IQ vs Python)"""
 import csv
 import os
 import sys
@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 EXP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-A = os.path.join(EXP, "..", "..")                       # repository root (dataset/)
+A = os.path.join(EXP, "..")                             # repository root (dataset/)
 FRAMES = [int(f) for f in sys.argv[1:]] or [450, 700]
 INK, INK2, GRID = "#1f1f1f", "#5f5f5f", "#e4e4e4"
 BLUE, ORANGE = "#257de0", "#f47230"

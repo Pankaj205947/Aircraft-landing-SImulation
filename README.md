@@ -12,8 +12,6 @@ This simulator produces a synchronized dataset of an aircraft landing on runway 
 
 The dataset is produced by a standalone Python generator, so Gazebo is **not** needed to create it. The Gazebo world, aircraft plugin and MATLAB tools are included for visualization and independent cross-checks.
 
-**Signal-level radar (range-Doppler maps for every frame, both radar modes):** see **[`experiments/pulsed_radar_rd/`](experiments/pulsed_radar_rd/README.md)**. It explains how the echoes are simulated in MATLAB (pulsed LFM, two-ray ground bounce, runway/grass clutter, digital beams, matched filter, Doppler FFT, 2-D CFAR), lists every parameter (PRF, CPI, pulse width, …) and has 4 complete sample frames of the dataset.
-
 ---
 
 ## 1. Quick start (Python only)
@@ -74,9 +72,7 @@ dataset/
 ├── lidar/lidar_NNNN.mat         points [N×4] = X Y Z intensity (sensor frame), ring, time_offset, label
 ├── radar_near/radar_near_NNNN.mat   detections [N×7], range_doppler_map [64×128] + axes
 ├── radar_far/radar_far_NNNN.mat     detections [N×7]
-├── radar_near_rd/radar_near_rd_NNNN.mat   (made by MATLAB, experiments/pulsed_radar_rd) signal-level range-Doppler map (max over 121 receive beams, with ground clutter) + CFAR detections (range, range rate, azimuth, truth_id: object id / -1 ground clutter / 0 false alarm) + labels
-├── radar_far_rd/radar_far_rd_NNNN.mat     the same for the Far radar (9 beams, 20,693 range cells x 160 Doppler, range rate aliased to +/-33 m/s)
-└── ground_truth/gt_NNNN.mat     aircraft_pos/vel/rpy, target_ids/pos, boxes_2d, boxes_3d, radar_*_assoc, radar_*_scatterers, phase
+└── ground_truth/gt_NNNN.mat     aircraft_pos/vel/rpy, target_ids/pos, boxes_2d, boxes_3d, radar_*_assoc, phase
 ```
 
 Frames are numbered from 0001.
@@ -84,10 +80,6 @@ Frames are numbered from 0001.
 **Radar detection row:** `[det_idx, range_m, az_deg, el_deg, range_rate_mps, est_rcs_dbsm, meas_sinr_db]`, sorted by range. The range rate is negative when the target is closing.
 
 **Radar association** (`radar_near_assoc` and `radar_far_assoc` in the ground-truth file, one value per detection row): 0 is a false alarm, 1–99 is a target ID, and 100 or more is airport scenery. Scenery IDs are listed in `dataset_summary.json` under `radar_scenery_ids`.
-
-**Radar scatterers** (`radar_near_scatterers` and `radar_far_scatterers` in the ground-truth file): one row for every scatterer inside the radar's range window and field of view, whether it was detected or not. The columns are listed in `calibration_metadata.mat → RadarScattererColumns`. They include the world position and velocity, the RCS drawn for this frame, the ground reflection coefficient, each SNR term, and whether the scatterer crossed the threshold. A signal-level simulation uses them to rebuild exactly the same echoes.
-
-**Radar timestamp:** the detections describe the frame timestamp, which is the centre of the CPI.
 
 **LiDAR label** (one per point): 0 is ground, pavement or paint, 1–99 is a target ID, and 100 or more is airport scenery.
 
@@ -110,7 +102,7 @@ g = sio.loadmat("dataset/ground_truth/gt_0650.mat")
 
 The full set of equations, one slide per model, is in **[`docs/radar.pdf`](docs/radar.pdf) (LaTeX source: `docs/sensor_model_equations.tex`)**. In summary:
 
-**Radar.** The radar is a **pulse-Doppler** radar: pulsed LFM, with the receiver switched off while each pulse is transmitted. The dataset generator works at the **detection level**: it produces the detection list and a statistical range-Doppler map, not raw IQ samples. Signal-level range-Doppler maps come from MATLAB (`pulsed_radar_rd`, Section 4). For each scatterer the generator computes the following:
+**Radar.** The simulation works at the **detection level**: it produces the detection list and a statistical range-Doppler map, not raw IQ samples. For each scatterer it computes the following:
 - SINR from the radar equation (energy form), using P_avg, the CPI, Gt/Gr, λ, the noise figure and losses.
 - A Gaussian TX beam, RX scan loss and straddle loss.
 - Clear-air and rain attenuation.
@@ -118,7 +110,6 @@ The full set of equations, one slide per model, is in **[`docs/radar.pdf`](docs/
 - Motion loss from range and Doppler migration during the CPI.
 - Aspect-dependent Swerling 1/3 RCS.
 - Constant-γ ground clutter.
-- Eclipsing: an echo that returns while the radar is still transmitting is only partly received. The SNR is multiplied by f², where f is the received fraction of the pulse. Inside the blind zone c·τ/2 this means a large loss.
 
 A detection is then declared on a CFAR-normalized envelope at Pfa = 1e−8 per cell, with Poisson false alarms added. Measurement noise scales as 1/√(2·SINR). The Far-mode range rate is aliased to ±v_u.
 
@@ -128,8 +119,6 @@ A detection is then declared on a CFAR-normalized envelope at Pfa = 1e−8 per c
 | PRF → unambiguous velocity / range | 20 kHz → ±167 m/s / 7.5 km | 4 kHz → ±33 m/s / 37.5 km |
 | CPI → velocity resolution, pulses | 80 ms → 0.21 m/s, 1600 | 40 ms → 0.42 m/s, 160 |
 | Average power | 0.03 W | 20 W |
-| Pulse width → duty cycle, peak power | 0.2 µs → 0.4 %, 7.5 W | 2.5 µs → 1 %, 2 kW |
-| Blind zone c·τ/2 | 30 m | 375 m |
 | TX / RX beam | 120°×30° / 2°×8° | 8°×14° / 2°×3.5° |
 
 The Far-mode values follow the specification ("Table 3: RTX Radar Sensor Configuration Parameters"). In Near mode, the PRF and CPI were chosen so that the 72 m/s approach speed is unambiguous and one CPI fits in the 100 ms frame. All values are defined in `NEAR_MODE()` and `FAR_MODE()` in `scripts/landing_sim/sensors/radar.py`.
@@ -157,9 +146,7 @@ There are also independent cross-checks in MATLAB, using the Phased Array System
 | Command | What it does |
 |---|---|
 | `crosscheck_radar_equation` | Compares the Python link budget with `radareqsnr`. Run `validate_sensor_models.py` first. |
-| `crosscheck_radar_nonideal` | Non-ideal terms against MATLAB: rain (`radareqsnr`, ITU-R P.838-3), beam pattern (`phased.ULA`), multipath (`phased.TwoRayChannel`), clutter (`surfclutterrcs`), and SNR/CNR/SINR of every object in real dataset frames. Run `python3 scripts/export_radar_cases.py` first. |
-| `pulsed_radar_rd` | **Pulse-Doppler signal-level simulation** (Near and Far): range-Doppler maps with clutter, receive beams and CFAR for every frame. It lives in [`experiments/pulsed_radar_rd/`](experiments/pulsed_radar_rd/README.md) (run it from `experiments/pulsed_radar_rd/matlab/`); its validation results are in `experiments/pulsed_radar_rd/results/`. |
-| `signal_level_radar_check` | Earlier IQ-level FMCW simulation of the Near radar for selected frames (waveform → channel → target → receiver → range-Doppler FFT → 2D CA-CFAR), compared with the Python detections. |
+| `signal_level_radar_check` | IQ-level FMCW simulation of the Near radar for selected frames (waveform → channel → target → receiver → range-Doppler FFT → 2D CA-CFAR), compared with the Python detections. |
 | `signal_level_radar_check([], [100 300], 'SaveIQ', true)` | Also saves the complex IQ cube (5000 × 1600, about 61 MB per frame) to `dataset/radar_near_iq/`. |
 | `view_collected_dataset` | Interactive dashboard showing the camera, LiDAR, both radars and ground truth. |
 
@@ -198,9 +185,7 @@ worlds/    runway_world.sdf: the airport scene used by Gazebo AND by the Python 
 models/    aircraft model (SDF)
 plugins/   Gazebo Classic plugin that flies the landing trajectory
 launch/    ROS 2 launch and bridge config
-docs/      sensor model equations (PDF and LaTeX), RADAR_PARAMETERS.md (every radar parameter vs Table 3)
-experiments/pulsed_radar_rd/   signal-level pulse-Doppler radar: MATLAB code, run scripts, results,
-           docs and 4 sample frames of the full dataset (README tells the whole story)
+docs/      sensor model equations (PDF and LaTeX), IQ / LiDAR waveform example figure
 validation/  validation and MATLAB cross-check results
 ```
 

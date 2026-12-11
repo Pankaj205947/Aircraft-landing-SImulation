@@ -118,7 +118,7 @@ How each level models clutter:
   - Its phase history is exact for the moving radar.
   - The clutter ridge, its spread and the speckle all come out of the simulation; none is set by hand.
 
-## 5. Signal-level simulation (MATLAB `experiments/pulsed_radar_rd/matlab/pulsed_radar_rd.m`, Near and Far mode)
+## 5. Signal-level simulation (MATLAB `pulse_radar_generation/matlab/pulsed_radar_rd.m`, Near and Far mode)
 
 | Item | Near | Far |
 |---|---|---|
