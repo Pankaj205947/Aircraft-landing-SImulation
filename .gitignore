@@ -2,6 +2,7 @@
 dataset/
 dataset_old/
 dataset_prabhat/
+dataset_release/
 *.mp4
 
 # Build output (rebuild the plugin with cmake)
@@ -22,6 +23,7 @@ docs/*.toc
 docs/sensor_model_equations.pdf
 
 # Local backups and stale snapshots
+backups/
 *.pre_*
 *.v1_backup
 *.v2_backup
@@ -53,3 +55,13 @@ docs/iq_section.tex
 
 # Reference books kept locally (copyrighted, do not commit)
 *SKLOINK*.pdf
+
+# LaTeX by-products in experiment folders
+experiments/*/docs/*.aux
+experiments/*/docs/*.log
+experiments/*/docs/*.nav
+experiments/*/docs/*.out
+experiments/*/docs/*.snm
+experiments/*/docs/*.toc
+experiments/*/docs/*.fls
+experiments/*/docs/*.fdb_latexmk

@@ -1,0 +1,224 @@
+% Pulse-Doppler radar: waveform, signal-level range-Doppler maps with clutter, beams and CFAR, checks.
+% Details: PULSED_RADAR.md (here), ../../../docs/RADAR_PARAMETERS.md. Numbers: ../results/matlab_pulsed_log.txt
+% (pulsed_radar_rd, 8 frames) and ../results/matlab_pulsed_clutter_points_log.txt.
+% Figures: fig_pulsed_rd.pdf, fig_pulsed_checks.pdf (../scripts/plot_pulsed_figures.py)
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{metropolis}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{amsmath,booktabs,graphicx,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+
+%% ------------------------------------------------------------------------- 1
+\begin{frame}{From FMCW to pulse-Doppler: the waveform}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \small
+      \textbf{Why:} FMCW transmits all the time (100\,\% duty cycle). The radar now sends short
+      pulses and listens in between.\\[2pt]
+      \textbf{Kept the same:} average power, bandwidth, PRF, CPI. So the resolutions and the energy
+      on each target do not change, and \textbf{every Table 3 value still holds}.\\[2pt]
+      \textbf{New:}
+      \begin{itemize}\setlength\itemsep{1pt}
+        \item peak power = average power / duty cycle
+        \item \textbf{blind zone} $c\tau/2$: the receiver is off while a pulse goes out, so very close
+              echoes are lost (fully or partly)
+        \item pulse compression: a matched filter turns each pulse back into a 3\,m cell
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{lrr}
+        \toprule
+        & Near (1 NM) & Far (20 NM) \\
+        \midrule
+        Bandwidth $\to$ range cell & 50 MHz, 3.0 m & 83.7 MHz, 1.8 m \\
+        PRF & 20 kHz & 4 kHz \\
+        CPI, pulses & 80 ms, 1600 & 40 ms, 160 \\
+        Speed cell; unambiguous & 0.21; $\pm$167 m/s & 0.42; $\pm$33 m/s \\
+        \midrule
+        \textbf{Pulse width} $\tau$ & \textbf{0.2 µs} & \textbf{2.5 µs} \\
+        Duty cycle $\tau\cdot$PRF & 0.4 \% & 1 \% \\
+        Average / peak power & 0.03 / 7.5 W & 20 W / 2 kW \\
+        Compression gain $\tau B$ & 10 & 209 \\
+        \textbf{Blind zone} $c\tau/2$ & \textbf{30 m} & \textbf{375 m} \\
+        \bottomrule
+      \end{tabular}\\[6pt]
+      \footnotesize
+      Far blind zone is covered by Near mode. All parameters: \texttt{docs/RADAR\_PARAMETERS.md}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------------- 2
+\begin{frame}{Every detection-level effect is now in the signal-level map}
+  \centering\scriptsize
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabular}{p{3.0cm}p{4.3cm}p{5.6cm}}
+    \toprule
+    Effect & Detection level (Python dataset) & Signal level (MATLAB map, per frame) \\
+    \midrule
+    Thermal noise & in the SNR & receiver noise in the IQ samples \\
+    RCS fluctuation (Swerling) & drawn per frame & \textbf{the same draw} is used \\
+    Beam pattern & formula & each echo weighted by each receive beam \\
+    Multipath (ground bounce) & two-ray formula & two-ray channel, 4 paths per scatterer \\
+    Blind zone (eclipsing) & formula & receiver really switched off \\
+    Motion during the CPI & formula & happens by itself (everything moves every pulse) \\
+    \textbf{Ground clutter} & CNR formula, runway / grass & \textbf{new:} $\sim$3 million ground patches, \textbf{runway $\gamma=-32$\,dB, grass $-20$\,dB} \\
+    \textbf{Receive beams} & 2$^\circ$ beams (formula) & \textbf{new:} 121 beams, $-60^\circ$\ldots$+60^\circ$; detections get an azimuth \\
+    \textbf{CFAR} & ideal threshold on S/(N+C) & \textbf{new:} 2-D CFAR tuned for the clutter ridge \\
+    False alarms & thermal only ($\sim$2 per frame) & thermal ($\sim$1.4 per frame) + real ground returns, \textbf{labelled} \\
+    \textbf{Radar modes} & Near and Far & \textbf{new:} Near and Far, one map per frame, all 945 frames \\
+    \bottomrule
+  \end{tabular}\\[8pt]
+  \raggedright\footnotesize
+  \textbf{One map per frame:} the saved map is the strongest beam in each range--Doppler cell; the beam
+  angle of each cell is saved with it. No ray tracing: the scene is known, so each object is a set of
+  point scatterers (the same ones the dataset uses).
+\end{frame}
+
+%% ------------------------------------------------------------------------- 3
+\begin{frame}{How each frame's range-Doppler map is made (MATLAB)}
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, minimum height=8mm, align=center, font=\scriptsize, inner sep=2pt},
+      new/.style={box, fill=blue!10},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      node distance=2mm]
+    \node[box, fill=black!5] (in) {Dataset frame\\pose + scatterers\\(position, RCS, $\Gamma$)};
+    \node[box, right=of in] (tx) {Pulsed LFM\\Transmitter};
+    \node[box, right=of tx] (ch1) {Two-ray\\out};
+    \node[box, right=of ch1] (tg) {RadarTarget\\RCS from\\dataset};
+    \node[box, right=of tg] (ch2) {Two-ray\\back\\(4 paths)};
+    \node[box, right=of ch2] (ob) {Object echoes\\(1600 pulses)};
+    \foreach \a/\b in {in/tx, tx/ch1, ch1/tg, tg/ch2, ch2/ob} \draw[arr] (\a) -- (\b);
+    \node[new, below=7mm of ob] (cl) {Ground clutter\\runway $-32$ dB\\grass $-20$ dB};
+    \node[new, left=of cl] (bm) {121 receive\\beams: noise +\\clutter + objects};
+    \node[box, left=of bm] (rx) {Receiver\\\textbf{off while}\\\textbf{transmitting}};
+    \node[box, left=of rx] (mf) {Matched filter\\+ Doppler FFT\\(each beam)};
+    \node[new, left=of mf] (cf) {2-D CFAR\\(clutter-\\tuned)};
+    \node[box, left=of cf, fill=black!5] (out) {Map (max of\\beams), detections\\+ azimuth, labels};
+    \draw[arr] (ob) -- (cl); \draw[arr] (cl) -- (bm); \draw[arr] (bm) -- (rx); \draw[arr] (rx) -- (mf);
+    \draw[arr] (mf) -- (cf); \draw[arr] (cf) -- (out);
+  \end{tikzpicture}\\[6pt]
+  \raggedright\footnotesize
+  \textbf{Blue = new today.}
+  \textbf{Clutter:} the ground is cut into patches 0.05$^\circ$ $\times$ 1.5\,m; each patch reflects with
+  the $\gamma$ of the surface it lies on, a random amplitude and its own small motion (wind on grass).\\
+  \textbf{CFAR:} from a moving aircraft the ground clutter is a ridge only 1--2 Doppler cells wide, so CFAR
+  compares each cell with its neighbours along range. Its false-alarm rate is calibrated on noise-only maps.
+  Nothing is reported closer than 60\,m (2$\times$ blind zone).\\[3pt]
+  \scriptsize Saved per frame: \texttt{dataset/radar\_near\_rd/radar\_near\_rd\_NNNN.mat} (8.6\,MB):
+  1236 range $\times$ 1600 Doppler cells. About 3--4 minutes per frame.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 4
+\begin{frame}{Result: range-Doppler maps with clutter, same answer as the dataset}
+  \centering
+  \includegraphics[width=0.80\textwidth]{fig_pulsed_rd.pdf}\\[2pt]
+  \raggedright\footnotesize
+  The shaded band at short range is the ground-clutter ridge. 8 frames from approach to rollout, with clutter in both tools:
+  \textbf{87 of 87 objects get the same detected / missed decision}. Azimuth from the beams: median error 0.05$^\circ$.
+  The runway debris in frame 700 is missed by both, because the ground reflection cancels its echo ($-26$\,dB).
+  Stray detections are labelled: of 110 in 8 frames, 99 are real ground returns ($-1$), 11 are thermal false alarms.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 4b
+\begin{frame}{Far mode (20 NM) at signal level: same code, same checks}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{p{4.6cm}p{3.4cm}p{3.6cm}}
+    \toprule
+    8 frames, approach to rollout & Near (1 NM, $\pm60^\circ$) & Far (20 NM, $\pm4^\circ$) \\
+    \midrule
+    Pulses, receive beams & 1600, 121 beams & 160, 9 beams \\
+    Ground patches & $\sim$3 million, to 1.9\,km & $\sim$7 million, to 37\,km \\
+    \textbf{Same detected / missed decision} & \textbf{87 of 87} & \textbf{42 of 43} (1 borderline, S/C 4\,dB) \\
+    Object SNR, MATLAB $-$ Python & rms 1.3\,dB (153) & rms 0.4\,dB (20) \\
+    Azimuth error (median) & 0.05$^\circ$ & 0.02$^\circ$ \\
+    Clutter in object cells (median) & $+0.3$\,dB & grass $-1.0$\,dB \\
+    Thermal false alarms per frame & 1.4 (Python 2.2) & 0.6 (Python 0.5) \\
+    Ground returns, label $-1$ (8 frames) & 99 & 152 \\
+    \bottomrule
+  \end{tabular}\\[8pt]
+  \raggedright\footnotesize
+  Far objects reach 80--100\,dB SNR, so their Doppler sidelobes rose above the CFAR threshold:
+  \textbf{sidelobe gating} (drop a detection 40\,dB weaker in the same range cell) cut the stray
+  detections from 179 to 18 in one frame without changing any object decision. The Far Doppler axis is
+  $\pm33$\,m/s, so the approach speed appears aliased, exactly as in the dataset's Far detections.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 5
+\begin{frame}{Checks}
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_pulsed_checks.pdf}\\[2pt]
+  \raggedright\scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \textbf{Blind zone:} target moved through it with the receiver really switched off: the loss follows
+      our formula within 0.1\,dB (0.8\,dB at the very shortest range).
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{Object SNR:} 153 scatterers with no strong neighbour: median difference 0.6\,dB, 92\,\% within
+      2\,dB. Larger gaps sit in ground-bounce nulls, which move during the 80\,ms.
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \textbf{Clutter:} 172 points, MATLAB patches vs Python formula. Grass: median $+0.2$\,dB, 95\,\% within
+      3\,dB. Runway: median $-0.6$\,dB, 82\,\% within 3\,dB. Also 199 object cells: median $+0.3$\,dB.
+    \end{column}
+  \end{columns}
+  \vspace{4pt}
+  All earlier checks still pass (14/14, 5/5, 15/15); regenerating the dataset left the radar output bit-identical.
+\end{frame}
+
+%% ------------------------------------------------------------------------- 6
+\begin{frame}{Parameters vs Table 3, open points, next steps}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.1}
+      \begin{tabular}{lll}
+        \toprule
+        Table 3 & Spec & Dataset \\
+        \midrule
+        9 GHz, 1 NM, $\pm60^\circ$/$\pm15^\circ$ & -- & as specified \\
+        20 NM, $\pm4^\circ$/$\pm7^\circ$, 1.79 m & -- & as specified \\
+        Near range resolution & 5 m & 3 m (better) \\
+        Range accuracy & 0.4 m & 0.4 m at threshold \\
+        Near velocity resolution & 0.147 m/s & 0.21 m/s (CPI 80 ms) \\
+        Far velocity resolution & 0.40 m/s & 0.42 m/s \\
+        Max velocity & 50 m/s & $\pm$167 m/s \\
+        Velocity bins (PRF$\times$CPI) & -- & 1600 \\
+        CFAR mode & 2D & 2-D CFAR \\
+        Trace depth & 3 & 1 ground bounce \\
+        Power factor & 0.7 & not applied \\
+        Noise std (range/az/vel) & 0 & physical errors \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \scriptsize
+      \textbf{For the client to confirm}
+      \begin{enumerate}\setlength\itemsep{0pt}
+        \item meaning of the power factor 0.7 ($-1.5$\,dB if it scales power)
+        \item 0.147\,m/s needs a 113\,ms CPI, longer than the 100\,ms frame
+        \item approach closing speed is $\sim$72\,m/s, above the 50\,m/s limit
+        \item zero measurement noise, or physical errors
+      \end{enumerate}
+      \textbf{Next}
+      \begin{enumerate}\setlength\itemsep{0pt}
+        \item maps for all 945 frames, both modes (running: 4 MATLAB sessions, $\sim$40\,h)
+        \item Far: staggered PRFs for the speed ambiguity
+        \item optional: clutter-map CFAR for the labelled ground returns
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+\end{document}
